@@ -1,0 +1,3695 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MASP — Панель задач валидации</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --cyan: #0ea5e9;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-border: #c7d2fe;
+      --gradient: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 65%, #6366f1 100%);
+      --emerald-bg: #ecfdf5;
+      --emerald-text: #047857;
+      --emerald-dot: #10b981;
+      --amber-bg: #fffbeb;
+      --amber-text: #b45309;
+      --amber-dot: #f59e0b;
+      --rose-bg: #fff1f2;
+      --rose-text: #be123c;
+      --rose-dot: #f43f5e;
+      --purple-bg: #faf5ff;
+      --purple-text: #7e22ce;
+      --blue-bg: #eff6ff;
+      --blue-text: #1d4ed8;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-subtle);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* Top Navigation (Linear/Stripe style) */
+    .topnav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topnav-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+      padding: 5px 9px;
+      margin-left: -9px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .brand:hover { background: var(--bg-muted); }
+
+    /* Left Slide-over Navigation Menu */
+    .left-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.32);
+      backdrop-filter: blur(2px);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .left-menu-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .left-menu-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 272px;
+      max-width: 82vw;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      z-index: 85;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .left-menu-drawer.open { transform: translateX(0); }
+    .lm-header {
+      height: 60px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .lm-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+    }
+    .lm-brand img { width: 28px; height: 28px; object-fit: contain; }
+    .lm-nav {
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .lm-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 6px 10px 4px;
+    }
+    .lm-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .lm-item:hover { background: var(--bg-muted); color: var(--text); }
+    .lm-item.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: var(--indigo-border);
+      font-weight: 600;
+    }
+    .lm-item-left { display: flex; align-items: center; gap: 10px; }
+    .lm-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .lm-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+    .lm-item.active .lm-badge { background: #fff; color: var(--indigo); }
+    .lm-footer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+    .lm-user-name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .lm-user-role { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Analytics View */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .analytics-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-xs);
+    }
+    .analytics-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .bar-list { display: flex; flex-direction: column; gap: 11px; }
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+    }
+    .bar-label { color: var(--text-secondary); font-weight: 500; }
+    .bar-val { color: var(--text); font-weight: 600; }
+    .bar-track {
+      height: 8px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--gradient);
+    }
+    /* AI Assistant Chat (in-progress tasks) */
+    .btn-ai {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--indigo-border);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .btn-ai:hover, .btn-ai.active {
+      background: var(--gradient);
+      color: #fff;
+      border-color: transparent;
+    }
+    .ws-right-drawer.ai-mode { width: 420px; min-width: 340px; }
+    .ai-chat-wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ai-context-bar {
+      padding: 8px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ai-context-bar strong { color: var(--text); font-weight: 600; }
+    .ai-quick-prompts {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #fff;
+    }
+    .ai-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ai-chip:hover {
+      border-color: var(--indigo-border);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+    .ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+    .ai-msg {
+      max-width: 90%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+    }
+    .ai-msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .ai-msg.user {
+      align-self: flex-end;
+      background: var(--indigo);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .ai-msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .ai-action-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--indigo-border);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ai-action-btn:hover { background: var(--indigo); color: #fff; }
+    .ai-input-bar {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .ai-input-bar input {
+      flex: 1;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+    .ai-input-bar input:focus { border-color: var(--indigo); }
+    @media (max-width: 768px) {
+      .ai-input-bar input { font-size: 16px; }
+    }
+
+    /* Inline AI Rewrite Button on Text Fields */
+    .ai-field-wrap {
+      position: relative;
+      display: flex;
+      width: 100%;
+    }
+    .ai-field-wrap.grow { flex: 1; }
+    .ai-field-wrap input { padding-right: 40px !important; width: 100%; }
+    .ai-field-wrap textarea { padding-right: 44px !important; width: 100%; flex: 1; }
+    .ai-rewrite-tools {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      z-index: 2;
+    }
+    .ai-field-wrap.is-textarea .ai-rewrite-tools {
+      top: 8px;
+      right: 8px;
+      transform: none;
+    }
+    .ai-rewrite-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--indigo-border);
+      background: linear-gradient(135deg, #eef2ff 0%, #f0f9ff 100%);
+      color: var(--indigo);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0;
+      transition: all 0.15s ease;
+    }
+    .ai-rewrite-btn:hover {
+      background: var(--gradient);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+    }
+    .ai-rewrite-btn.loading {
+      opacity: 0.7;
+      pointer-events: none;
+      animation: aiPulse 0.55s infinite alternate;
+    }
+    .ai-undo-btn {
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .ai-undo-btn.show { display: inline-flex; align-items: center; }
+    .ai-undo-btn:hover { background: var(--bg-muted); color: var(--text); }
+    @keyframes aiPulse { from { transform: scale(0.92); } to { transform: scale(1.06); } }
+    /* PDF Export Dropdown Menu */
+    .pdf-menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 74;
+      display: none;
+    }
+    .pdf-menu-backdrop.open { display: block; }
+    .pdf-menu {
+      position: fixed;
+      top: 54px;
+      right: 16px;
+      width: 340px;
+      max-width: calc(100vw - 24px);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      z-index: 75;
+      padding: 8px;
+      display: none;
+    }
+    .pdf-menu.open { display: block; }
+    .pdf-menu-title {
+      padding: 6px 10px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .pdf-opt {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.14s ease;
+    }
+    .pdf-opt:hover {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+    }
+    .pdf-opt-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .pdf-opt-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin-top: 2px;
+    }
+    .pdf-opt-count {
+      flex-shrink: 0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+    .pdf-opt:hover .pdf-opt-count {
+      background: #fff;
+      color: var(--indigo);
+    }
+    @media (max-width: 768px) {
+      .pdf-menu-backdrop.open { background: rgba(15, 23, 42, 0.32); }
+      .pdf-menu {
+        top: auto;
+        right: 12px;
+        left: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+      }
+    }
+    @media (max-width: 768px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+    .brand-name {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+      background: transparent;
+    }
+    .nav-link:hover { color: var(--text); background: var(--bg-muted); }
+    .nav-link.active {
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+      font-weight: 600;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-box input {
+      width: 220px;
+      height: 34px;
+      padding: 0 12px 0 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .search-box input:focus {
+      background: var(--bg);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      width: 260px;
+    }
+
+    .btn-primary {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--gradient);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25);
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-primary:hover { opacity: 0.93; }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { background: var(--bg-muted); color: var(--text); border-color: var(--border-strong); }
+
+    .avatar-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 10px 3px 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .avatar-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--gradient);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+    }
+
+    /* Page Header */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .page-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Compact Stripe-style KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+    .kpi-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border);
+    }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-top: 6px;
+      color: var(--text);
+    }
+    .kpi-meta {
+      font-size: 12px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .kpi-meta.indigo { color: var(--indigo); }
+    .kpi-meta.cyan { color: var(--cyan); }
+    .kpi-meta.emerald { color: var(--emerald-text); }
+    .kpi-meta.muted { color: var(--text-muted); }
+
+    /* Tabs + View Switcher Bar */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+    }
+    .tabs-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--bg-muted); color: var(--text); }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+    .tab-count {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+    }
+    .tab-btn.active .tab-count {
+      background: var(--indigo);
+      color: #fff;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .view-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .view-btn.active {
+      background: var(--bg);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Filter Toolbar (Completed / Table) */
+    .filter-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .chips-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+      font-weight: 600;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+    .dot.emerald { background: var(--emerald-dot); }
+    .dot.amber { background: var(--amber-dot); }
+    .dot.rose { background: var(--rose-dot); }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select.select-input {
+      height: 34px;
+      padding: 0 28px 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      outline: none;
+    }
+    select.select-input:focus { border-color: var(--indigo); }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .task-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .task-card:hover {
+      border-color: var(--indigo-border);
+      box-shadow: var(--shadow-sm);
+      transform: translateY(-1px);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .task-id {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo);
+      font-variant-numeric: tabular-nums;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+    }
+    .card-version {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 11px;
+      font-weight: 600;
+      width: fit-content;
+    }
+    .card-meta-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .meta-k { color: var(--text-muted); }
+    .meta-v { color: var(--text); font-weight: 500; text-align: right; }
+    .meta-v.deadline { color: var(--rose-text); font-weight: 600; }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+    .btn-card {
+      flex: 1;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--indigo-border);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-card:hover { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    .btn-card.done {
+      border-color: #a7f3d0;
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+    }
+    .btn-card.done:hover { background: #10b981; color: #fff; border-color: #10b981; }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill.simple { background: var(--emerald-bg); color: var(--emerald-text); }
+    .pill.base { background: var(--blue-bg); color: var(--blue-text); }
+    .pill.medium { background: var(--amber-bg); color: var(--amber-text); }
+    .pill.hard { background: var(--rose-bg); color: var(--rose-text); }
+    .pill.expert { background: var(--purple-bg); color: var(--purple-text); }
+    .pill.approved { background: var(--emerald-bg); color: var(--emerald-text); }
+    .pill.remarks { background: var(--amber-bg); color: var(--amber-text); }
+    .pill.rejected { background: var(--rose-bg); color: var(--rose-text); }
+
+    /* Table Registry */
+    .table-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    thead {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--bg-muted);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr:last-child { border-bottom: none; }
+    td {
+      padding: 13px 16px;
+      font-size: 13px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+    td.muted { color: var(--text-secondary); font-size: 12.5px; }
+    td.date { color: var(--text-muted); font-size: 12.5px; white-space: nowrap; }
+
+    /* Pagination */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .pager-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .page-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .page-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text); }
+    .page-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; font-weight: 600; }
+    .page-btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* BPMN Validation IDE Workspace */
+    .workspace-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--bg-subtle);
+      display: none;
+      flex-direction: column;
+    }
+    .workspace-overlay.open { display: flex; }
+
+    .ws-topbar {
+      height: 54px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .ws-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ws-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ws-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .zoom-group button {
+      border: none;
+      background: transparent;
+      height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .zoom-group button:hover { background: var(--bg-muted); color: var(--text); }
+    .zoom-val {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 6px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .ws-main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Center: BPMN Canvas (takes max space by default) */
+    .ws-center-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 280px;
+      min-height: 0;
+    }
+
+    .bpmn-canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .bpmn-stage {
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+    }
+    .bpmn-node { cursor: pointer; transition: filter 0.15s ease; }
+    .bpmn-node:hover { filter: drop-shadow(0 4px 10px rgba(79, 70, 229, 0.22)); }
+    .bpmn-node.selected .node-shape {
+      stroke: #4f46e5 !important;
+      stroke-width: 2.5 !important;
+      filter: drop-shadow(0 0 8px rgba(79, 70, 229, 0.35));
+    }
+
+    /* Draggable Resizers */
+    .ws-resizer {
+      width: 5px;
+      background: transparent;
+      cursor: col-resize;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 5;
+      transition: background 0.15s ease;
+    }
+    .ws-resizer:hover, .ws-resizer.dragging { background: rgba(79, 70, 229, 0.35); }
+    .ws-resizer.hidden { display: none; }
+
+    .ws-h-resizer {
+      height: 5px;
+      background: transparent;
+      cursor: row-resize;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 5;
+      transition: background 0.15s ease;
+    }
+    .ws-h-resizer:hover, .ws-h-resizer.dragging { background: rgba(79, 70, 229, 0.35); }
+    .ws-h-resizer.hidden { display: none; }
+
+    /* Bottom DevTools Deviations Panel */
+    .devtools-panel {
+      height: 205px;
+      min-height: 38px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: height 0.18s ease;
+    }
+    .devtools-panel.resizing { transition: none; }
+    .devtools-panel.collapsed { height: 38px !important; }
+    .devtools-header {
+      height: 38px;
+      padding: 0 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .devtools-tabs {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow-x: auto;
+    }
+    .dt-tab {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 9px 0;
+      border-bottom: 2px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .dt-tab.active {
+      color: var(--indigo);
+      border-bottom-color: var(--indigo);
+    }
+    .dt-badge {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+    .dt-tab.active .dt-badge { background: var(--indigo-soft); color: var(--indigo); }
+    .devtools-body {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .dt-bulk-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--indigo-soft);
+      border-bottom: 1px solid var(--indigo-border);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .dt-bulk-left, .dt-bulk-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dt-code-filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--indigo-border);
+      color: var(--indigo);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+    .dt-code-filter-pill button {
+      border: none;
+      background: transparent;
+      color: var(--indigo);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      font-weight: 700;
+    }
+    .dt-code-select {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .dev-chk {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .drawer-bulk-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .drawer-bulk-box.has-selection {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+    }
+    .drawer-bulk-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .drawer-bulk-top label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+    .drawer-bulk-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dev-item-compact.checked-card {
+      border-color: var(--indigo);
+      background: #f5f7ff;
+    }
+    .dev-row {
+      display: grid;
+      grid-template-columns: 22px 24px 86px 1fr 185px 115px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--bg-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    .dev-row .rule-code {
+      cursor: pointer;
+      transition: all 0.12s ease;
+      width: fit-content;
+    }
+    .dev-row .rule-code:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: var(--indigo-border);
+    }
+    .dev-row.checked-row { background: #f5f3ff; }
+    .dev-row:hover { background: var(--bg-subtle); }
+    .dev-row.node-match { background: #fafbff; }
+    .dev-row.selected {
+      background: var(--indigo-soft);
+      border-left: 3px solid var(--indigo);
+      padding-left: 11px;
+    }
+    .sev-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .sev-icon.error { background: var(--rose-bg); color: var(--rose-text); }
+    .sev-icon.warn { background: var(--amber-bg); color: var(--amber-text); }
+    .sev-icon.info { background: var(--blue-bg); color: var(--blue-text); }
+    .dev-status-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: help;
+      flex-shrink: 0;
+    }
+    .dev-status-icon.confirmed {
+      background: var(--emerald-bg);
+      color: var(--emerald-text);
+      border: 1px solid #a7f3d0;
+    }
+    .dev-status-icon.dismissed {
+      background: var(--rose-bg);
+      color: var(--rose-text);
+      border: 1px solid #fecdd3;
+    }
+    .btn-primary:disabled, .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* Adaptive Right Panel: Compact (340px) -> 2-Column Expanded (58vw) -> Decision (400px) -> Collapsed (0) */
+    .ws-right-drawer {
+      width: 340px;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+    .ws-right-drawer.resizing { transition: none; }
+    .ws-right-drawer.expanded {
+      width: 58vw;
+      min-width: 640px;
+      max-width: 900px;
+      box-shadow: -8px 0 32px rgba(15, 23, 42, 0.08);
+    }
+    .ws-right-drawer.decision-mode {
+      width: 400px;
+      min-width: 340px;
+      max-width: 540px;
+    }
+    .ws-right-drawer.collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      border-left: none;
+    }
+
+    .ws-drawer-head {
+      height: 46px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ws-drawer-head h3 {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ws-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Two-column Focus Mode inside Expanded Drawer */
+    .ws-focus-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 42% 58%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .ws-focus-left {
+      padding: 18px;
+      border-right: 1px solid var(--border);
+      background: var(--bg-subtle);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ws-focus-right {
+      padding: 18px 20px;
+      background: var(--bg);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ws-dec-btn-active {
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.4);
+      font-weight: 700 !important;
+    }
+
+    .elem-desc-card {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      cursor: default;
+    }
+    .elem-desc-card strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .dev-detail-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+    .dev-detail-card strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .dev-item-compact {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .dev-item-compact:hover {
+      border-color: var(--indigo-border);
+      background: var(--indigo-soft);
+    }
+    .ai-box {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.06), rgba(79, 70, 229, 0.06));
+      border: 1px solid var(--indigo-border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+    .ai-box strong { color: var(--indigo); display: block; margin-bottom: 4px; font-size: 11px; }
+    .comment-area {
+      width: 100%;
+      min-height: 140px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    .comment-area:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+    .rule-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .icon-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-close:hover { background: var(--bg-muted); color: var(--text); }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(2px);
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 460px;
+      max-width: 92vw;
+      background: var(--bg);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 24px;
+    }
+    .form-group { margin-top: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--indigo); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 80;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    @media (max-width: 1024px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 768px) {
+      .topnav-inner {
+        height: auto;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .brand-tag, .avatar-pill span { display: none; }
+      .avatar-pill { padding: 3px; }
+      .nav-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .search-box { flex: 1; }
+      .search-box input, .search-box input:focus {
+        width: 100%;
+        font-size: 16px;
+        height: 38px;
+      }
+      .btn-primary { height: 38px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+      .container { padding: 16px 14px calc(36px + env(safe-area-inset-bottom)); }
+      .page-title { font-size: 19px; }
+      .page-sub { font-size: 12px; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-cell { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+      .kpi-cell:nth-child(even) { border-right: none; }
+      .kpi-cell:nth-child(3), .kpi-cell:nth-child(4) { border-bottom: none; }
+      .kpi-value { font-size: 22px; }
+
+      .tabs-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .tabs-group {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+      }
+      .tab-btn { white-space: nowrap; flex-shrink: 0; }
+      .view-switcher { align-self: flex-start; }
+
+      .filter-toolbar { flex-direction: column; align-items: stretch; }
+      .chips-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+      }
+      .chip { white-space: nowrap; flex-shrink: 0; }
+      .toolbar-right { justify-content: space-between; }
+      select.select-input { font-size: 14px; }
+
+      .cards-grid { grid-template-columns: 1fr; gap: 12px; }
+      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .table-wrap table { min-width: 720px; }
+      .pagination-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      /* BPMN Workspace Mobile (iPhone) */
+      .workspace-overlay { height: 100dvh; }
+      .ws-topbar {
+        height: auto;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .ws-left { width: 100%; }
+      .ws-left #wsTaskBadges { display: none !important; }
+      .ws-right {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+      }
+      .ws-right .btn-secondary { white-space: nowrap; flex-shrink: 0; height: 32px; font-size: 12px; padding: 0 10px; }
+      .zoom-group { flex-shrink: 0; }
+
+      .bpmn-canvas-wrap {
+        align-items: flex-start;
+        justify-content: flex-start;
+        padding: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .ws-resizer, .ws-h-resizer { display: none !important; }
+
+      .devtools-panel {
+        height: 175px;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .devtools-header { padding: 0 10px; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .devtools-header > div:first-child { flex: 0 0 auto !important; }
+      .dt-bulk-bar { padding: 6px 10px; }
+      .dev-row {
+        grid-template-columns: 22px 22px 1fr auto;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .dev-row .rule-code,
+      .dev-row > span:nth-child(5) { display: none; }
+
+      /* Right drawer becomes full-screen sheet on iPhone */
+      .ws-right-drawer,
+      .ws-right-drawer.expanded,
+      .ws-right-drawer.decision-mode {
+        position: fixed;
+        inset: 0;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: 100dvh;
+        z-index: 65;
+        border-left: none;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .ws-right-drawer.collapsed { display: none; }
+      .ws-focus-grid {
+        grid-template-columns: 1fr;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .ws-focus-left {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        overflow-y: visible;
+      }
+      .ws-focus-right { overflow-y: visible; }
+      .comment-area, .form-group input, .form-group select { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topnav">
+    <div class="topnav-inner">
+      <div style="display:flex;align-items:center;gap:24px;">
+        <a class="brand" href="#" onclick="event.preventDefault(); toggleLeftMenu();" title="Открыть меню навигации">
+          <img src="masp-logo.png" alt="MASP" />
+          <span class="brand-name">MASP</span>
+          <span class="brand-tag">Валидация БО</span>
+        </a>
+        <nav class="nav-links">
+          <button class="nav-link" data-section="overview" onclick="setSection('overview')">Обзор</button>
+          <button class="nav-link active" data-section="tasks" onclick="setSection('tasks')">Мои задачи</button>
+          <button class="nav-link" data-section="analytics" onclick="setSection('analytics')">Аналитика</button>
+          <button class="nav-link" data-section="team" onclick="setSection('team')">Команда</button>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Поиск по номеру, процессу..." />
+        </div>
+        <button class="btn-primary" onclick="openModal()">+ Новая задача</button>
+        <div class="avatar-pill">
+          <div class="avatar-circle">АН</div>
+          <span>Анна</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Slide-over Navigation Menu -->
+  <div class="left-menu-backdrop" id="leftMenuBackdrop" onclick="closeLeftMenu()"></div>
+  <aside class="left-menu-drawer" id="leftMenuDrawer" aria-label="Меню навигации">
+    <div class="lm-header">
+      <div class="lm-brand">
+        <img src="masp-logo.png" alt="MASP" />
+        <span>MASP</span>
+      </div>
+      <button class="icon-close" onclick="closeLeftMenu()" title="Закрыть меню">×</button>
+    </div>
+    <nav class="lm-nav">
+      <div class="lm-section-label">Навигация</div>
+      <button class="lm-item" data-section="overview" onclick="setSection('overview')">
+        <span class="lm-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          Обзор
+        </span>
+      </button>
+      <button class="lm-item active" data-section="tasks" onclick="setSection('tasks')">
+        <span class="lm-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Мои задачи
+        </span>
+        <span class="lm-badge" id="lmTasksCount">0</span>
+      </button>
+      <button class="lm-item" data-section="analytics" onclick="setSection('analytics')">
+        <span class="lm-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          Аналитика
+        </span>
+      </button>
+      <button class="lm-item" data-section="team" onclick="setSection('team')">
+        <span class="lm-item-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Команда
+        </span>
+      </button>
+    </nav>
+    <div class="lm-footer">
+      <div class="avatar-circle">АН</div>
+      <div>
+        <div class="lm-user-name">Анна</div>
+        <div class="lm-user-role">Архитектор БО · Блок КИБ</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="container">
+    <div id="tasksSection">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Панель задач MASP</h1>
+        <p class="page-sub">Контроль и цифровая валидация бизнес-регламентов · Блок КИБ</p>
+      </div>
+    </div>
+
+    <!-- Compact KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-cell">
+        <div class="kpi-label">Всего задач</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-meta indigo" id="kpiTotalMeta"></div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Назначенные</div>
+        <div class="kpi-value" id="kpiAssigned">0</div>
+        <div class="kpi-meta cyan">Ожидают взятия в работу</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">В работе</div>
+        <div class="kpi-value" id="kpiInProgress">0</div>
+        <div class="kpi-meta muted">Этап: Экспертиза BPMN</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Выполнено</div>
+        <div class="kpi-value" id="kpiCompleted">0</div>
+        <div class="kpi-meta emerald">Индекс автоматизации 68%</div>
+      </div>
+    </section>
+
+    <!-- Tabs & View Switcher -->
+    <div class="tabs-bar">
+      <div class="tabs-group">
+        <button class="tab-btn active" data-tab="assigned" onclick="setTab('assigned')">
+          Назначенные <span class="tab-count" id="tabCountAssigned">0</span>
+        </button>
+        <button class="tab-btn" data-tab="in-progress" onclick="setTab('in-progress')">
+          В работе <span class="tab-count" id="tabCountInProgress">0</span>
+        </button>
+        <button class="tab-btn" data-tab="completed" onclick="setTab('completed')">
+          Выполнены <span class="tab-count" id="tabCountCompleted">0</span>
+        </button>
+      </div>
+      <div class="view-switcher">
+        <button class="view-btn active" data-view="cards" onclick="setView('cards')">Карточки</button>
+        <button class="view-btn" data-view="table" onclick="setView('table')">Таблица</button>
+      </div>
+    </div>
+
+    <!-- Filter Toolbar (shown for Completed tab) -->
+    <div class="filter-toolbar" id="completedToolbar" style="display:none;">
+      <div class="chips-group" id="decisionChips"></div>
+      <div class="toolbar-right">
+        <select class="select-input" id="periodSelect" onchange="onFilterChange()">
+          <option value="30">Период: За 30 дней</option>
+          <option value="90">Период: За квартал</option>
+          <option value="365">Период: За год</option>
+          <option value="all">Период: Все время</option>
+        </select>
+        <button class="btn-secondary" onclick="exportCSV()">Экспорт CSV</button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div id="contentArea"></div>
+    </div>
+
+    <!-- Analytics Section -->
+    <div id="analyticsSection" style="display:none;"></div>
+  </main>
+
+  <!-- BPMN Validation IDE Workspace -->
+  <div class="workspace-overlay" id="workspaceOverlay">
+    <div class="ws-topbar">
+      <div class="ws-left">
+        <button class="btn-secondary" onclick="closeWorkspace()">← К задачам</button>
+        <img src="masp-logo.png" alt="MASP" onclick="toggleLeftMenu()" title="Открыть меню навигации" style="width:22px;height:22px;object-fit:contain;cursor:pointer;" />
+        <span class="task-id" id="wsTaskId"></span>
+        <span class="ws-title" id="wsTaskTitle"></span>
+        <span id="wsTaskBadges" style="display:inline-flex;gap:6px;align-items:center;"></span>
+      </div>
+      <div class="ws-right">
+        <div class="zoom-group">
+          <button onclick="setZoom(-0.1)" title="Уменьшить">−</button>
+          <span class="zoom-val" id="zoomVal">100%</span>
+          <button onclick="setZoom(0.1)" title="Увеличить">+</button>
+          <button onclick="setZoom(0)" title="Сбросить">1:1</button>
+        </div>
+        <button class="btn-secondary" id="toggleRightBtn" onclick="toggleRightDrawer()">Скрыть панель ⇥</button>
+        <button class="btn-ai" id="btnAiChat" onclick="toggleAiChat()" style="display:none;" title="Диалог с AI-ассистентом по текущей задаче">✨ AI-ассистент</button>
+        <button class="btn-secondary" id="pdfExportBtn" onclick="togglePdfMenu(event)" title="Выгрузить решение в PDF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:4px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>PDF ▾
+        </button>
+        <button class="btn-secondary" id="btnDecApproved" style="color:var(--emerald-text);border-color:#a7f3d0;background:var(--emerald-bg);" onclick="openDecisionPanel('approved')">Согласовать</button>
+        <button class="btn-secondary" id="btnDecRemarks" style="color:var(--amber-text);border-color:#fde68a;background:var(--amber-bg);" onclick="openDecisionPanel('approved_with_remarks')">С замечаниями</button>
+        <button class="btn-secondary" id="btnDecRejected" style="color:var(--rose-text);border-color:#fecdd3;background:var(--rose-bg);" onclick="openDecisionPanel('rejected')">Отклонить</button>
+      </div>
+    </div>
+
+    <!-- Main IDE Area: Center (BPMN + Bottom DevTools Panel) + Right Adaptive Drawer -->
+    <div class="ws-main">
+      <div class="ws-center-col">
+        <div class="bpmn-canvas-wrap" id="bpmnCanvasWrap">
+          <div class="bpmn-stage" id="bpmnStage"></div>
+        </div>
+
+        <div class="ws-h-resizer" id="wsHResizer" title="Потяните для изменения высоты нижней панели"></div>
+
+        <!-- Bottom DevTools Deviations Panel -->
+        <div class="devtools-panel" id="devtoolsPanel">
+          <div class="devtools-header">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <input type="checkbox" class="dev-chk" id="dtSelectAllChk" onchange="toggleSelectAllVisible(this.checked)" title="Выбрать все отфильтрованные отклонения" />
+              <div class="devtools-tabs">
+                <button class="dt-tab active" data-dtab="all" onclick="setDevTab('all')">
+                  Отклонения на схеме <span class="dt-badge" id="dtCountAll">0</span>
+                </button>
+                <button class="dt-tab" data-dtab="node" onclick="setDevTab('node')">
+                  Текущий элемент <span class="dt-badge" id="dtCountNode">0</span>
+                </button>
+                <button class="dt-tab" data-dtab="error" onclick="setDevTab('error')">
+                  Критичные <span class="dt-badge" id="dtCountErr">0</span>
+                </button>
+                <button class="dt-tab" data-dtab="warn" onclick="setDevTab('warn')">
+                  Предупреждения <span class="dt-badge" id="dtCountWarn">0</span>
+                </button>
+                <button class="dt-tab" data-dtab="confirmed" onclick="setDevTab('confirmed')">
+                  Подтверждённые <span class="dt-badge" id="dtCountConf">0</span>
+                </button>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <select class="dt-code-select" id="devCodeFilterSelect" onchange="setCodeFilter(this.value)" title="Фильтр по номеру (коду) отклонения"></select>
+              <button class="btn-primary" style="height:26px;font-size:11.5px;padding:0 10px;" onclick="openNewDevFocus()">+ Зафиксировать отклонение</button>
+              <button class="btn-secondary" style="height:26px;font-size:11.5px;padding:0 8px;" id="toggleDevtoolsBtn" onclick="toggleDevtools()" title="Свернуть/развернуть нижнюю панель">▾</button>
+            </div>
+          </div>
+          <div class="dt-bulk-bar" id="dtBulkBar" style="display:none;"></div>
+          <div class="devtools-body" id="devtoolsList"></div>
+        </div>
+      </div>
+
+      <div class="ws-resizer" id="wsResizer" title="Потяните для изменения ширины шторки"></div>
+      <aside class="ws-right-drawer" id="wsRightDrawer"></aside>
+    </div>
+
+    <!-- PDF Export Options Dropdown -->
+    <div class="pdf-menu-backdrop" id="pdfMenuBackdrop" onclick="closePdfMenu()"></div>
+    <div class="pdf-menu" id="pdfMenu" role="menu" aria-label="Вариант выгрузки отклонений в PDF">
+      <div class="pdf-menu-title">Выгрузка решения в PDF — состав отклонений</div>
+      <button class="pdf-opt" onclick="selectPdfExport('confirmed')">
+        <div>
+          <div class="pdf-opt-title">Только подтверждённые</div>
+          <div class="pdf-opt-desc">В отчёт попадут только отклонения со статусом «Подтверждено»</div>
+        </div>
+        <span class="pdf-opt-count" id="pdfCntConfirmed">0</span>
+      </button>
+      <button class="pdf-opt" onclick="selectPdfExport('active')">
+        <div>
+          <div class="pdf-opt-title">Актуальные (без отклонённых)</div>
+          <div class="pdf-opt-desc">Подтверждённые и новые отклонения, без учёта отклонённых (ложных)</div>
+        </div>
+        <span class="pdf-opt-count" id="pdfCntActive">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Create Task Modal -->
+  <div class="modal-overlay" id="createModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 style="font-size:17px;font-weight:700;">Новая задача валидации</h2>
+        <button class="icon-close" onclick="closeModal()">×</button>
+      </div>
+      <form id="createForm" onsubmit="handleCreate(event)">
+        <div class="form-group">
+          <label>Номер в СберДокс / MASP</label>
+          <input id="fId" required value="Сн-ЦА/1000109-26" />
+        </div>
+        <div class="form-group">
+          <label>Название процесса</label>
+          <div class="ai-field-wrap">
+            <input id="fTitle" required placeholder="Например: Согласование лимита овердрафта" />
+            <div class="ai-rewrite-tools">
+              <button type="button" class="ai-undo-btn" id="undo_fTitle" onclick="undoAiRewrite('fTitle')" title="Вернуть исходный текст">↩</button>
+              <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('fTitle', 'title', this)" title="Переформулировать красиво с помощью ИИ">✨</button>
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label>Сложность</label>
+            <select id="fComplexity">
+              <option>Простая</option>
+              <option>Базовая</option>
+              <option selected>Средняя</option>
+              <option>Сложная</option>
+              <option>Экспертная</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Трайб / Дивизион</label>
+            <select id="fTribe">
+              <option>Малый и Микро Бизнес</option>
+              <option>Корпоративные клиенты 360</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+          <button type="button" class="btn-secondary" onclick="closeModal()">Отмена</button>
+          <button type="submit" class="btn-primary">Создать задачу</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_TASKS = [
+      // Active: assigned (3)
+      { id: 'Сн-ЦА/1000101-26', title: 'Согласование договора аренды', status: 'assigned', complexity: 'Сложная', version: 'П55555-01-01.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Иванов И.И.', deadline: '2026-04-05', createdAt: '2026-04-01', fileName: 'Договор_Аренды.docx' },
+      { id: 'Сн-ЦА/1000102-26', title: 'Проверка коммерческого предложения', status: 'assigned', complexity: 'Базовая', version: 'П55555-01-02.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Петров П.П.', deadline: '2026-04-08', createdAt: '2026-04-02' },
+      { id: 'Сн-ЦА/1000105-26', title: 'Оценка рисков нового контрагента', status: 'assigned', complexity: 'Средняя', version: 'П55555-04-01.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Алексеев А.А.', deadline: '2026-04-07', createdAt: '2026-04-02' },
+      // Active: in-progress (10)
+      { id: 'Сн-ЦА/1000103-26', title: 'Утверждение бюджета проекта', status: 'in-progress', complexity: 'Экспертная', version: 'П55555-02-01.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Сидоров С.С.', deadline: '2026-04-04', createdAt: '2026-04-01' },
+      { id: 'Сн-ЦА/1000104-26', title: 'Интервью с кандидатом', status: 'in-progress', complexity: 'Простая', version: 'П55555-03-01.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Козлов К.К.', deadline: '2026-04-10', createdAt: '2026-04-03', fileName: 'Регламент_Подбора.docx' },
+      { id: 'Сн-ЦА/1000110-26', title: 'Согласование овердрафта для корпоративного клиента', status: 'in-progress', complexity: 'Сложная', version: 'П55555-07-01.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Иванов И.И.', deadline: '2026-04-06', createdAt: '2026-04-01' },
+      { id: 'Сн-ЦА/1000111-26', title: 'Валидация процесса выпуска бизнес-карты', status: 'in-progress', complexity: 'Базовая', version: 'П55555-07-02.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Петров П.П.', deadline: '2026-04-07', createdAt: '2026-04-02' },
+      { id: 'Сн-ЦА/1000112-26', title: 'Переоценка залогового имущества по кредитной линии', status: 'in-progress', complexity: 'Экспертная', version: 'П55555-08-01.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Смирнов А.П.', deadline: '2026-04-05', createdAt: '2026-03-31' },
+      { id: 'Сн-ЦА/1000113-26', title: 'Оформление аккредитива по внешнеторговому контракту', status: 'in-progress', complexity: 'Сложная', version: 'П55555-08-03.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Федоров Ф.Ф.', deadline: '2026-04-09', createdAt: '2026-04-02' },
+      { id: 'Сн-ЦА/1000114-26', title: 'Подключение торгового эквайринга МСБ', status: 'in-progress', complexity: 'Средняя', version: 'П55555-09-01.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Алексеев А.А.', deadline: '2026-04-08', createdAt: '2026-04-01' },
+      { id: 'Сн-ЦА/1000115-26', title: 'Реструктуризация задолженности юридического лица', status: 'in-progress', complexity: 'Экспертная', version: 'П55555-09-04.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Сидоров С.С.', deadline: '2026-04-06', createdAt: '2026-03-30' },
+      { id: 'Сн-ЦА/1000116-26', title: 'Открытие эскроу-счёта для застройщика', status: 'in-progress', complexity: 'Сложная', version: 'П55555-10-01.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Козлов К.К.', deadline: '2026-04-11', createdAt: '2026-04-03' },
+      { id: 'Сн-ЦА/1000117-26', title: 'Согласование индивидуальных тарифов РКО', status: 'in-progress', complexity: 'Средняя', version: 'П55555-10-02.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Иванов И.И.', deadline: '2026-04-12', createdAt: '2026-04-03' },
+      // Completed (20 items for realistic pagination & period filtering)
+      { id: 'Сн-ЦА/1000108-26', title: 'Аудит информационной безопасности', status: 'completed', decision: 'rejected', complexity: 'Экспертная', version: 'П55555-06-01.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Смирнов А.П.', deadline: '2026-03-30', createdAt: '2026-03-24', daysAgo: 4 },
+      { id: 'Сн-ЦА/1000107-26', title: 'Согласование кредитного лимита', status: 'completed', decision: 'approved', complexity: 'Сложная', version: 'П55555-05-01.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Иванов И.И.', deadline: '2026-03-29', createdAt: '2026-03-22', daysAgo: 5, fileName: 'Кредитный_Лимит.docx' },
+      { id: 'Сн-ЦА/1000106-26', title: 'Анализ нового регламента', status: 'completed', decision: 'approved_with_remarks', complexity: 'Базовая', version: 'П55555-01-00.01', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Федоров Ф.Ф.', deadline: '2026-03-25', createdAt: '2026-03-20', daysAgo: 9, fileName: 'Новый_Регламент.docx' },
+      { id: 'Сн-ЦА/1000099-26', title: 'Открытие расчётного счёта ЮЛ', status: 'completed', decision: 'approved', complexity: 'Средняя', version: 'П55555-02-04.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Петров П.П.', deadline: '2026-03-22', createdAt: '2026-03-17', daysAgo: 12 },
+      { id: 'Сн-ЦА/1000095-26', title: 'Проверка лимитов факторинга', status: 'completed', decision: 'approved_with_remarks', complexity: 'Сложная', version: 'П55555-04-02.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Сидоров С.С.', deadline: '2026-03-19', createdAt: '2026-03-14', daysAgo: 15 },
+      { id: 'Сн-ЦА/1000092-26', title: 'Согласование банковской гарантии', status: 'completed', decision: 'approved', complexity: 'Базовая', version: 'П55555-03-02.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Козлов К.К.', deadline: '2026-03-17', createdAt: '2026-03-11', daysAgo: 17 },
+      { id: 'Сн-ЦА/1000088-26', title: 'Мониторинг залогового обеспечения', status: 'completed', decision: 'approved', complexity: 'Средняя', version: 'П55555-05-03.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Алексеев А.А.', deadline: '2026-03-14', createdAt: '2026-03-09', daysAgo: 20 },
+      { id: 'Сн-ЦА/1000084-26', title: 'Регламент валютного контроля', status: 'completed', decision: 'rejected', complexity: 'Экспертная', version: 'П55555-06-02.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Смирнов А.П.', deadline: '2026-03-11', createdAt: '2026-03-05', daysAgo: 23 },
+      { id: 'Сн-ЦА/1000081-26', title: 'Актуализация матрицы полномочий', status: 'completed', decision: 'approved', complexity: 'Средняя', version: 'П55555-01-05.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Иванов И.И.', deadline: '2026-03-07', createdAt: '2026-03-01', daysAgo: 27 },
+      { id: 'Сн-ЦА/1000077-26', title: 'Онбординг корпоративного клиента', status: 'completed', decision: 'approved_with_remarks', complexity: 'Сложная', version: 'П55555-02-08.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Федоров Ф.Ф.', deadline: '2026-02-24', createdAt: '2026-02-18', daysAgo: 38 },
+      { id: 'Сн-ЦА/1000073-26', title: 'Пересмотр тарифной сетки РКО', status: 'completed', decision: 'approved', complexity: 'Базовая', version: 'П55555-03-04.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Петров П.П.', deadline: '2026-02-15', createdAt: '2026-02-10', daysAgo: 47 },
+      { id: 'Сн-ЦА/1000069-26', title: 'Валидация скоринговой модели МСБ', status: 'completed', decision: 'approved', complexity: 'Экспертная', version: 'П55555-04-07.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Сидоров С.С.', deadline: '2026-02-02', createdAt: '2026-01-27', daysAgo: 60 },
+      { id: 'Сн-ЦА/1000062-26', title: 'Регламент эскалации инцидентов', status: 'completed', decision: 'rejected', complexity: 'Сложная', version: 'П55555-05-02.00', block: 'КИБ', tribe: 'Корпоративные клиенты 360', author: 'Козлов К.К.', deadline: '2025-12-18', createdAt: '2025-12-12', daysAgo: 105 },
+      { id: 'Сн-ЦА/1000058-26', title: 'Порядок закрытия кредитной линии', status: 'completed', decision: 'approved', complexity: 'Простая', version: 'П55555-01-03.00', block: 'КИБ', tribe: 'Малый и Микро Бизнес', author: 'Алексеев А.А.', deadline: '2025-11-29', createdAt: '2025-11-21', daysAgo: 124 },
+    ];
+
+    let tasks = JSON.parse(localStorage.getItem('masp_v2_tasks_v2') || 'null') || INITIAL_TASKS;
+    let state = {
+      tab: 'assigned',
+      view: 'cards',
+      decision: 'all',
+      period: '30',
+      search: '',
+      page: 1,
+      pageSize: 8
+    };
+
+    function save() { localStorage.setItem('masp_v2_tasks_v2', JSON.stringify(tasks)); }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      const months = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+      return `${parseInt(d,10)} ${months[parseInt(m,10)-1]} ${y}`;
+    }
+
+    function complexityClass(c) {
+      return { 'Простая':'simple', 'Базовая':'base', 'Средняя':'medium', 'Сложная':'hard', 'Экспертная':'expert' }[c] || 'base';
+    }
+
+    function decisionBadge(d) {
+      if (d === 'approved') return `<span class="pill approved"><span class="dot emerald"></span>Согласовано</span>`;
+      if (d === 'approved_with_remarks') return `<span class="pill remarks"><span class="dot amber"></span>С замечаниями</span>`;
+      return `<span class="pill rejected"><span class="dot rose"></span>Отклонено</span>`;
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      state.page = 1;
+      state.view = tab === 'completed' ? 'table' : 'cards';
+      render();
+    }
+
+    function setView(view) {
+      state.view = view;
+      render();
+    }
+
+    function setDecision(d) {
+      state.decision = d;
+      state.page = 1;
+      render();
+    }
+
+    function onFilterChange() {
+      state.period = document.getElementById('periodSelect').value;
+      state.page = 1;
+      render();
+    }
+
+    function setPage(p) {
+      state.page = p;
+      render();
+    }
+
+    function setPageSize(sz) {
+      state.pageSize = parseInt(sz, 10);
+      state.page = 1;
+      render();
+    }
+
+    function startTask(id, e) {
+      if (e) e.stopPropagation();
+      tasks = tasks.map(t => t.id === id ? { ...t, status: 'in-progress' } : t);
+      save();
+      showToast(`Задача ${id} взята в работу`);
+      render();
+    }
+
+    function completeTask(id, e) {
+      if (e) e.stopPropagation();
+      tasks = tasks.map(t => t.id === id ? { ...t, status: 'completed', decision: 'approved', daysAgo: 0 } : t);
+      save();
+      showToast(`Задача ${id} завершена (Согласовано)`);
+      render();
+    }
+
+    function getFiltered() {
+      const q = state.search.trim().toLowerCase();
+      return tasks.filter(t => {
+        if (t.status !== state.tab) return false;
+        if (q && !(`${t.id} ${t.title} ${t.author} ${t.tribe}`).toLowerCase().includes(q)) return false;
+        if (state.tab === 'completed') {
+          if (state.decision !== 'all' && t.decision !== state.decision) return false;
+          if (state.period !== 'all' && (t.daysAgo ?? 0) > parseInt(state.period, 10)) return false;
+        }
+        return true;
+      });
+    }
+
+    function render() {
+      const assigned = tasks.filter(t => t.status === 'assigned');
+      const inProg = tasks.filter(t => t.status === 'in-progress');
+      const completed = tasks.filter(t => t.status === 'completed');
+
+      document.getElementById('kpiTotal').textContent = tasks.length;
+      document.getElementById('kpiTotalMeta').textContent = `${assigned.length + inProg.length} активных · ${completed.length} в архиве`;
+      document.getElementById('kpiAssigned').textContent = assigned.length;
+      document.getElementById('kpiInProgress').textContent = inProg.length;
+      document.getElementById('kpiCompleted').textContent = completed.length;
+
+      document.getElementById('tabCountAssigned').textContent = assigned.length;
+      document.getElementById('tabCountInProgress').textContent = inProg.length;
+      document.getElementById('tabCountCompleted').textContent = completed.length;
+      const lmBadge = document.getElementById('lmTasksCount');
+      if (lmBadge) lmBadge.textContent = assigned.length + inProg.length;
+
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+
+      const toolbar = document.getElementById('completedToolbar');
+      toolbar.style.display = state.tab === 'completed' ? 'flex' : 'none';
+
+      if (state.tab === 'completed') {
+        const periodFiltered = completed.filter(t => state.period === 'all' || (t.daysAgo ?? 0) <= parseInt(state.period, 10));
+        const cAll = periodFiltered.length;
+        const cApp = periodFiltered.filter(t => t.decision === 'approved').length;
+        const cRem = periodFiltered.filter(t => t.decision === 'approved_with_remarks').length;
+        const cRej = periodFiltered.filter(t => t.decision === 'rejected').length;
+
+        document.getElementById('decisionChips').innerHTML = `
+          <button class="chip ${state.decision==='all'?'active':''}" onclick="setDecision('all')">Все · ${cAll}</button>
+          <button class="chip ${state.decision==='approved'?'active':''}" onclick="setDecision('approved')"><span class="dot emerald"></span>Согласовано · ${cApp}</button>
+          <button class="chip ${state.decision==='approved_with_remarks'?'active':''}" onclick="setDecision('approved_with_remarks')"><span class="dot amber"></span>С замечаниями · ${cRem}</button>
+          <button class="chip ${state.decision==='rejected'?'active':''}" onclick="setDecision('rejected')"><span class="dot rose"></span>Отклонено · ${cRej}</button>
+        `;
+      }
+
+      const list = getFiltered();
+      const area = document.getElementById('contentArea');
+
+      if (!list.length) {
+        area.innerHTML = `<div class="empty-state">Задачи по выбранным фильтрам не найдены</div>`;
+        return;
+      }
+
+      if (state.view === 'cards') {
+        area.innerHTML = `<div class="cards-grid">${list.map(t => `
+          <article class="task-card" onclick="openDrawer('${t.id}')">
+            <div class="card-top">
+              <span class="task-id">${t.id}</span>
+              <span class="pill ${complexityClass(t.complexity)}">${t.complexity}</span>
+            </div>
+            <div class="card-title">${t.title}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="card-version">Валидация · ${t.version}</span>
+              ${t.status === 'completed' ? decisionBadge(t.decision) : ''}
+            </div>
+            <div class="card-meta-box">
+              <div class="meta-row"><span class="meta-k">Блок / Трайб</span><span class="meta-v">${t.block} · ${t.tribe}</span></div>
+              <div class="meta-row"><span class="meta-k">Автор</span><span class="meta-v">${t.author}</span></div>
+              <div class="meta-row"><span class="meta-k">Срок</span><span class="meta-v deadline">${fmtDate(t.deadline)}</span></div>
+            </div>
+            <div class="card-actions">
+              ${t.status === 'assigned' ? `<button class="btn-card" onclick="startTask('${t.id}', event)">+ Взять в работу</button>` : ''}
+              ${t.status === 'in-progress' ? `
+                <button class="btn-card" onclick="openDrawer('${t.id}')">Экспертиза</button>
+                <button class="btn-card done" onclick="completeTask('${t.id}', event)">Завершить ✓</button>
+              ` : ''}
+              ${t.status === 'completed' ? `<button class="btn-card" onclick="openDrawer('${t.id}')">Открыть отчёт</button>` : ''}
+            </div>
+          </article>
+        `).join('')}</div>`;
+      } else {
+        const total = list.length;
+        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        if (state.page > totalPages) state.page = totalPages;
+        const startIdx = (state.page - 1) * state.pageSize;
+        const pageItems = list.slice(startIdx, startIdx + state.pageSize);
+        const endIdx = Math.min(total, startIdx + pageItems.length);
+
+        let pageBtns = `<button class="page-btn" ${state.page<=1?'disabled':''} onclick="setPage(${state.page-1})">‹</button>`;
+        for (let i = 1; i <= totalPages; i++) {
+          pageBtns += `<button class="page-btn ${i===state.page?'active':''}" onclick="setPage(${i})">${i}</button>`;
+        }
+        pageBtns += `<button class="page-btn" ${state.page>=totalPages?'disabled':''} onclick="setPage(${state.page+1})">›</button>`;
+
+        area.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Номер</th>
+                  <th>Процесс</th>
+                  <th>${state.tab === 'completed' ? 'Решение' : 'Версия'}</th>
+                  <th>Сложность</th>
+                  <th>Блок / Трайб</th>
+                  <th>Автор</th>
+                  <th>${state.tab === 'completed' ? 'Завершена' : 'Срок'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pageItems.map(t => `
+                  <tr onclick="openDrawer('${t.id}')">
+                    <td><span class="task-id">${t.id}</span></td>
+                    <td style="font-weight:500;">${t.title}</td>
+                    <td>${state.tab === 'completed' ? decisionBadge(t.decision) : `<span class="card-version">${t.version}</span>`}</td>
+                    <td><span class="pill ${complexityClass(t.complexity)}">${t.complexity}</span></td>
+                    <td class="muted">${t.block} · ${t.tribe}</td>
+                    <td class="muted">${t.author}</td>
+                    <td class="date">${fmtDate(t.deadline)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="pagination-bar">
+              <span>Показано ${startIdx + 1}–${endIdx} из ${total} задач</span>
+              <div class="pager-controls">
+                <select class="select-input" style="height:30px;font-size:12px;" onchange="setPageSize(this.value)">
+                  <option value="8" ${state.pageSize===8?'selected':''}>8 на стр.</option>
+                  <option value="20" ${state.pageSize===20?'selected':''}>20 на стр.</option>
+                  <option value="50" ${state.pageSize===50?'selected':''}>50 на стр.</option>
+                </select>
+                <div class="page-btns">${pageBtns}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    const BPMN_ELEMENTS = {
+      'n-start': { id: 'n-start', type: 'Стартовое событие', name: 'Старт процесса', role: 'Инициатор / Клиентский менеджер', description: 'Инициируется при поступлении новой заявки от корпоративного клиента в системе СберДокс или через личный кабинет КИБ.' },
+      'n-t1': { id: 'n-t1', type: 'Пользовательская задача', name: 'Регистрация заявки в СберДокс', role: 'Клиентский менеджер КИБ', description: 'Менеджер проверяет комплектность пакета документов (устав, финансовая отчётность за 4 квартала, проект договора), присваивает регистрационный номер и запускает маршрутизацию по сумме сделки.' },
+      'n-gw1': { id: 'n-gw1', type: 'Исключающий шлюз (XOR)', name: 'Сумма > 50 млн?', role: 'Автоматическое правило', description: 'Развилка маршрута согласования в зависимости от лимита сделки. При сумме свыше 50 млн ₽ требуется обязательная проверка подразделения риск-менеджмента и юридическая экспертиза.' },
+      'n-t2': { id: 'n-t2', type: 'Задача экспертизы', name: 'Проверка рисков', role: 'Риск-менеджер КИБ', description: 'Комплексная оценка кредитных, операционных и репутационных рисков контрагента. Проверка стоп-факторов, аффилированности и долговой нагрузки. Нормативный срок (SLA) — 24 часа.' },
+      'n-t3': { id: 'n-t3', type: 'Задача экспертизы', name: 'Юридическая экспертиза', role: 'Юрист КИБ', description: 'Правовой анализ условий договора, проверка полномочий подписантов и соответствия типовым формам банка. При наличии расхождений формируется протокол разногласий.' },
+      'n-t4': { id: 'n-t4', type: 'Сервисная задача', name: 'Авто-выпуск решения', role: 'Система MASP / СберДокс', description: 'Автоматическое формирование итогового протокола согласования и направление уведомления инициатору по стандартным сделкам до 50 млн ₽.' },
+      'n-end': { id: 'n-end', type: 'Конечное событие', name: 'Конец', role: 'Архив MASP', description: 'Завершение экземпляра процесса и фиксация итогового статуса валидации в корпоративном репозитории.' }
+    };
+
+    const DEFAULT_DEVIATIONS = [
+      {
+        id: 'dev-1',
+        nodeId: 'n-gw1',
+        code: 'BPMN-014',
+        severity: 'error',
+        short: 'Отсутствует ветка по умолчанию (Default Flow) на исключающем шлюзе',
+        description: 'На исключающем шлюзе XOR «Сумма > 50 млн?» заданы два условных исходящих потока, однако ни один не отмечен как поток по умолчанию. При граничном значении процесс может заблокироваться.',
+        recommendation: 'Назначьте нижний исходящий поток («Нет») потоком по умолчанию (Default Flow) и явно укажите условие «≤ 50 млн ₽».',
+        status: 'pending',
+        comment: ''
+      },
+      {
+        id: 'dev-2',
+        nodeId: 'n-t2',
+        code: 'BPMN-027',
+        severity: 'warn',
+        short: 'Нет граничного события-таймера SLA (24 ч) на этапе согласования',
+        description: 'Для операций блока КИБ с участием подразделения риск-менеджмента регламент требует фиксацию SLA (не более 24 часов) через граничное событие-таймер.',
+        recommendation: 'Добавьте на задачу «Проверка рисков» граничный таймер «24 ч» с переходом на эскалацию руководителю направления.',
+        status: 'pending',
+        comment: ''
+      },
+      {
+        id: 'dev-3',
+        nodeId: 'n-t3',
+        code: 'BPMN-041',
+        severity: 'error',
+        short: 'Не указана роль исполнителя в дорожке (Lane)',
+        description: 'Задача «Юридическая экспертиза» размещена в общей дорожке «Риск-менеджмент / Юристы» без привязки к конкретной организационной роли в ARIS.',
+        recommendation: 'Разделите дорожку на «Риск-менеджмент» и «Юридический департамент» либо привяжите атрибут роли «Юрист КИБ».',
+        status: 'confirmed',
+        comment: 'Подтверждено, нужно разделить дорожки.'
+      },
+      {
+        id: 'dev-4',
+        nodeId: 'n-end',
+        code: 'BPMN-008',
+        severity: 'info',
+        short: 'Неинформативное наименование конечного события',
+        description: 'Конечное событие названо «Конец», что не отражает бизнес-результат процесса.',
+        recommendation: 'Переименуйте конечное событие: «Решение утверждено».',
+        status: 'pending',
+        comment: ''
+      },
+      {
+        id: 'dev-5',
+        nodeId: 'n-t3',
+        code: 'BPMN-027',
+        severity: 'warn',
+        short: 'Нет граничного события-таймера SLA (24 ч) на этапе согласования',
+        description: 'Для этапа юридической экспертизы не задано граничное событие-таймер контроля нормативного срока (SLA).',
+        recommendation: 'Добавьте граничный таймер контроля SLA с переходом на эскалацию.',
+        status: 'pending',
+        comment: ''
+      },
+      {
+        id: 'dev-6',
+        nodeId: 'n-t1',
+        code: 'BPMN-027',
+        severity: 'warn',
+        short: 'Нет граничного события-таймера SLA на регистрации заявки',
+        description: 'Для первичной регистрации заявки в СберДокс не зафиксирован контроль срока исполнения (SLA).',
+        recommendation: 'Укажите граничное событие-таймер согласно кукбуку (п. 5.1).',
+        status: 'pending',
+        comment: ''
+      }
+    ];
+
+    let wsState = {
+      taskId: null,
+      zoom: 1,
+      selectedNodeId: 'n-gw1',
+      panelMode: 'compact', // 'collapsed' | 'compact' | 'view-dev' | 'new-dev' | 'decision'
+      selectedDevId: null,
+      devTab: 'all',
+      devCodeFilter: null,
+      selectedDevIds: [],
+      devtoolsCollapsed: false,
+      descCollapsed: false,
+      pendingDecision: 'approved_with_remarks',
+      decisionDraft: '',
+      deviationsByTask: {},
+      aiMessagesByTask: {}
+    };
+
+    function getTaskDeviations(taskId) {
+      if (!wsState.deviationsByTask[taskId]) {
+        wsState.deviationsByTask[taskId] = JSON.parse(JSON.stringify(DEFAULT_DEVIATIONS));
+      }
+      return wsState.deviationsByTask[taskId];
+    }
+
+    function openDrawer(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      wsState.taskId = id;
+      wsState.zoom = 1;
+      wsState.selectedNodeId = 'n-gw1';
+      wsState.panelMode = window.innerWidth <= 768 ? 'collapsed' : 'compact';
+      wsState.selectedDevId = null;
+      wsState.devTab = 'all';
+      wsState.devCodeFilter = null;
+      wsState.selectedDevIds = [];
+      wsState.devtoolsCollapsed = false;
+      wsState.descCollapsed = false;
+      wsState.decisionDraft = t.decisionComment || '';
+
+      document.getElementById('wsTaskId').textContent = t.id;
+      document.getElementById('wsTaskTitle').textContent = t.title;
+      document.getElementById('wsTaskBadges').innerHTML = `
+        <span class="pill ${complexityClass(t.complexity)}">${t.complexity}</span>
+        <span class="card-version">${t.version}</span>
+      `;
+      document.getElementById('wsRightDrawer').style.width = '';
+      document.getElementById('devtoolsPanel').style.height = '';
+      const aiBtn = document.getElementById('btnAiChat');
+      if (aiBtn) aiBtn.style.display = t.status === 'in-progress' ? 'inline-flex' : 'none';
+      document.getElementById('workspaceOverlay').classList.add('open');
+      renderWorkspace();
+    }
+
+    function closeWorkspace() {
+      closePdfMenu();
+      document.getElementById('workspaceOverlay').classList.remove('open');
+      wsState.taskId = null;
+    }
+
+    function togglePdfMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('pdfMenu');
+      if (menu.classList.contains('open')) {
+        closePdfMenu();
+        return;
+      }
+      const devs = wsState.taskId ? getTaskDeviations(wsState.taskId) : [];
+      const confirmedCnt = devs.filter(d => d.status === 'confirmed').length;
+      const activeCnt = devs.filter(d => d.status !== 'dismissed').length;
+      document.getElementById('pdfCntConfirmed').textContent = `${confirmedCnt} шт.`;
+      document.getElementById('pdfCntActive').textContent = `${activeCnt} шт.`;
+
+      if (window.innerWidth > 768 && e && e.currentTarget) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+        menu.style.left = 'auto';
+      } else {
+        menu.style.top = '';
+        menu.style.right = '';
+        menu.style.left = '';
+      }
+      document.getElementById('pdfMenuBackdrop').classList.add('open');
+      menu.classList.add('open');
+    }
+
+    function closePdfMenu() {
+      const m = document.getElementById('pdfMenu');
+      const b = document.getElementById('pdfMenuBackdrop');
+      if (m) m.classList.remove('open');
+      if (b) b.classList.remove('open');
+    }
+
+    function selectPdfExport(mode) {
+      closePdfMenu();
+      const labels = {
+        confirmed: 'Только подтверждённые',
+        active: 'Актуальные (без отклонённых)',
+        all: 'Все отклонения'
+      };
+      showToast(`Выбран экспорт PDF: «${labels[mode]}»`);
+    }
+
+    function setZoom(delta) {
+      wsState.zoom = delta === 0 ? 1 : Math.min(1.5, Math.max(0.6, +(wsState.zoom + delta).toFixed(2)));
+      document.getElementById('zoomVal').textContent = Math.round(wsState.zoom * 100) + '%';
+      document.getElementById('bpmnStage').style.transform = `scale(${wsState.zoom})`;
+    }
+
+    function toggleRightDrawer() {
+      wsState.panelMode = wsState.panelMode === 'collapsed' ? 'compact' : 'collapsed';
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function getAiMessages(taskId) {
+      if (!wsState.aiMessagesByTask[taskId]) {
+        const t = tasks.find(x => x.id === taskId);
+        wsState.aiMessagesByTask[taskId] = [
+          {
+            role: 'bot',
+            text: `Здравствуйте! Я AI-ассистент MASP по задаче ${taskId}${t ? ` («${t.title}»)` : ''}.\n\nМогу проконсультировать по кукбуку нотации проектирования (BPMN / ARIS) с учётом выбранного элемента схемы. Нажмите быструю кнопку ниже или задайте свой вопрос.`
+          }
+        ];
+      }
+      return wsState.aiMessagesByTask[taskId];
+    }
+
+    function toggleAiChat() {
+      wsState.panelMode = wsState.panelMode === 'ai-chat' ? 'compact' : 'ai-chat';
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+      if (wsState.panelMode === 'ai-chat') {
+        const feed = document.getElementById('aiMessagesFeed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      }
+    }
+
+    function sendAiPrompt(customText, presetKey) {
+      const input = document.getElementById('aiChatInput');
+      const text = (customText !== undefined ? customText : (input ? input.value : '')).trim();
+      if (!text || !wsState.taskId) return;
+      if (input && customText === undefined) input.value = '';
+
+      const msgs = getAiMessages(wsState.taskId);
+      msgs.push({ role: 'user', text });
+
+      const elem = BPMN_ELEMENTS[wsState.selectedNodeId] || BPMN_ELEMENTS['n-gw1'];
+      const devs = getTaskDeviations(wsState.taskId);
+      const confirmed = devs.filter(d => d.status === 'confirmed');
+      let reply = '';
+      let action = null;
+
+      if (presetKey === 'cookbook' || /кукбук|нотац|правил/i.test(text)) {
+        reply = `📘 Консультация по кукбуку нотации для элемента «${elem.name}» (${elem.type}):\n• Шлюз XOR должен иметь формулировку условия в виде вопроса, а все исходящие потоки — взаимоисключающие подписи и ветку по умолчанию.\n• Для задач роли «${elem.role}» обязательно указывать входящий/исходящий артефакт и SLA в атрибутах ARIS.\n• Рекомендуемая ссылка на стандарт: Кукбук BPMN 2.0 (разд. 4.2 и 5.1).`;
+      } else if (presetKey === 'aris' || /aris|свер|описан/i.test(text)) {
+        reply = `🔍 Сверка описания ARIS и схемы для «${elem.name}»:\nОписание в ARIS: «${elem.description}».\n\nНаблюдение: в описании упомянуты требования к проверке/согласованию, но на схеме стоит проверить наличие явного события эскалации и возврата на доработку при отрицательном исходе.`;
+      } else if (presetKey === 'draft-dev' || /формулир|отклонен/i.test(text)) {
+        const draft = `Элемент «${elem.name}»: отсутствует явное условие перехода по умолчанию и ссылка на регламентный срок (SLA), что нарушает п. 4.2 кукбука проектирования BPMN.`;
+        reply = `✍️ Предлагаемая формулировка отклонения:\n\n«${draft}»\n\nМожно сразу перенести этот текст в карточку нового отклонения.`;
+        action = { type: 'to-dev', text: draft, label: 'Перенести в форму отклонения' };
+      } else if (presetKey === 'severity' || /критич|ложн/i.test(text)) {
+        reply = `⚖️ Оценка критичности по задаче (${devs.length} откл., подтверждено: ${confirmed.length}):\n• Критичными считаются нарушения, влияющие на исполнимость процесса, полномочия подписантов и комплаенс-контроли.\n• Ошибки оформления (отсутствие подписи ветки при очевидном условии) можно классифицировать как «Предупреждение» или отклонить как ложное с комментарием.`;
+      } else if (presetKey === 'decision' || /резюме|итогов|решен/i.test(text)) {
+        const summary = confirmed.length
+          ? `По результатам валидации выявлено ${confirmed.length} подтверждённых отклонений (в т.ч. по элементу «${elem.name}»). Требуется актуализация схемы в соответствии с кукбуком BPMN и повторное направление на проверку.`
+          : `Критичных подтверждённых отклонений не выявлено. Схема соответствует требованиям кукбука проектирования.`;
+        reply = `📝 Черновик комментария к итоговому решению:\n\n«${summary}»`;
+        action = { type: 'to-decision', text: summary, label: 'Вставить в комментарий решения' };
+      } else {
+        reply = `Понял запрос по элементу «${elem.name}» (${elem.role}).\nС учётом контекста задачи ${wsState.taskId} и ${devs.length} зафиксированных отклонений рекомендую проверить соответствие исходящих переходов и атрибутов ARIS требованиям кукбука BPMN 2.0 (разд. 4.2). Уточните, если нужно сформулировать текст отклонения или резюме решения.`;
+      }
+
+      msgs.push({ role: 'bot', text: reply, action });
+      renderWorkspace();
+      const feed = document.getElementById('aiMessagesFeed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+
+    function applyAiAction(type, encodedText) {
+      const text = decodeURIComponent(encodedText);
+      if (type === 'to-dev') {
+        openNewDevFocus();
+        setTimeout(() => {
+          const inp = document.getElementById('newDevDesc') || document.getElementById('newDevTitle');
+          if (inp) inp.value = text;
+        }, 0);
+        showToast('Формулировка перенесена в форму отклонения');
+      } else if (type === 'to-decision') {
+        wsState.decisionDraft = text;
+        openDecisionPanel('approved_with_remarks');
+        showToast('Черновик перенесён в комментарий решения');
+      }
+    }
+
+    function polishTextByAi(raw, kind) {
+      const clean = raw.trim().replace(/\s+/g, ' ');
+      const cap = clean.charAt(0).toUpperCase() + clean.slice(1);
+      const withDot = /[.!?]$/.test(cap) ? cap : cap + '.';
+      const elem = BPMN_ELEMENTS[wsState.selectedNodeId];
+      const elemName = elem ? elem.name : 'выбранного элемента';
+
+      if (kind === 'title') {
+        return `Процесс: ${cap.replace(/^процесс[:\s-]*/i, '')} (валидация БП)`;
+      }
+      if (kind === 'dev-title') {
+        return `Нарушение требований нотации (${elemName}): ${clean.charAt(0).toLowerCase() + clean.slice(1).replace(/\.$/, '')}`;
+      }
+      if (kind === 'dev-desc') {
+        return `В рамках экспертизы элемента «${elemName}» выявлено несоответствие: ${withDot} Рекомендуется актуализировать схему и атрибуты ARIS в соответствии с кукбуком проектирования BPMN 2.0.`;
+      }
+      if (kind === 'dev-comment') {
+        return `Комментарий архитектора: ${withDot} Прошу учесть данное замечание при доработке бизнес-процесса и отразить изменения в следующей версии схемы.`;
+      }
+      if (kind === 'decision') {
+        return `По итогам валидации бизнес-процесса: ${withDot} После устранения указанных замечаний просим повторно направить схему на согласование в MASP.`;
+      }
+      return `Подскажите, пожалуйста, по элементу «${elemName}»: ${cap.replace(/\?$/, '')}?`;
+    }
+
+    function aiRewriteField(fieldId, kind, btn, devIdForSync) {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      const raw = (el.value || '').trim();
+      if (!raw) {
+        showToast('Введите черновик текста, чтобы ИИ переформулировал его');
+        el.focus();
+        return;
+      }
+      el.dataset.prevValue = el.value;
+      if (btn) btn.classList.add('loading');
+
+      setTimeout(() => {
+        if (btn) btn.classList.remove('loading');
+        el.value = polishTextByAi(raw, kind);
+        if (kind === 'decision') wsState.decisionDraft = el.value;
+        if (kind === 'dev-comment' && devIdForSync) saveDeviationComment(devIdForSync, el.value);
+        const undoBtn = document.getElementById('undo_' + fieldId);
+        if (undoBtn) undoBtn.classList.add('show');
+        showToast('✨ Текст красиво переформулирован ИИ');
+      }, 380);
+    }
+
+    function undoAiRewrite(fieldId, kind, devIdForSync) {
+      const el = document.getElementById(fieldId);
+      if (!el || el.dataset.prevValue === undefined) return;
+      el.value = el.dataset.prevValue;
+      delete el.dataset.prevValue;
+      if (kind === 'decision') wsState.decisionDraft = el.value;
+      if (kind === 'dev-comment' && devIdForSync) saveDeviationComment(devIdForSync, el.value);
+      const undoBtn = document.getElementById('undo_' + fieldId);
+      if (undoBtn) undoBtn.classList.remove('show');
+      showToast('Возвращён исходный текст');
+    }
+
+    function toggleDevtools() {
+      wsState.devtoolsCollapsed = !wsState.devtoolsCollapsed;
+      renderWorkspace();
+    }
+
+    function setDevTab(tab) {
+      wsState.devTab = tab;
+      if (wsState.devtoolsCollapsed) wsState.devtoolsCollapsed = false;
+      renderWorkspace();
+    }
+
+    function togglePinnedDesc() {
+      wsState.descCollapsed = !wsState.descCollapsed;
+      const el = document.getElementById('pinnedElemBox');
+      if (el) el.classList.toggle('desc-collapsed', wsState.descCollapsed);
+      const arrow = document.getElementById('pinnedDescArrow');
+      if (arrow) arrow.textContent = wsState.descCollapsed ? 'Развернуть ▾' : 'Свернуть ▴';
+    }
+
+    function selectNode(nodeId) {
+      wsState.selectedNodeId = nodeId;
+      wsState.selectedDevId = null;
+      wsState.panelMode = 'compact';
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function openDevFocus(devId) {
+      const devs = getTaskDeviations(wsState.taskId);
+      const d = devs.find(x => x.id === devId);
+      if (!d) return;
+      wsState.selectedNodeId = d.nodeId;
+      wsState.selectedDevId = devId;
+      wsState.panelMode = 'view-dev';
+      wsState.descCollapsed = false;
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function openNewDevFocus() {
+      wsState.panelMode = 'new-dev';
+      wsState.descCollapsed = false;
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function backToCompact() {
+      wsState.panelMode = window.innerWidth <= 768 ? 'collapsed' : 'compact';
+      wsState.selectedDevId = null;
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function openDecisionPanel(decision) {
+      wsState.pendingDecision = decision;
+      wsState.panelMode = 'decision';
+      document.getElementById('wsRightDrawer').style.width = '';
+      renderWorkspace();
+    }
+
+    function setPendingDecision(decision) {
+      wsState.pendingDecision = decision;
+      renderWorkspace();
+    }
+
+    function setDeviationStatus(devId, status) {
+      const devs = getTaskDeviations(wsState.taskId);
+      const d = devs.find(x => x.id === devId);
+      if (!d) return;
+      d.status = status;
+      showToast(status === 'confirmed' ? `Отклонение ${d.code} подтверждено` : `Отклонение ${d.code} отклонено как ложное`);
+      renderWorkspace();
+    }
+
+    function getFilteredDevs() {
+      const devs = wsState.taskId ? getTaskDeviations(wsState.taskId) : [];
+      const selNode = wsState.selectedNodeId;
+      return devs.filter(d => {
+        if (wsState.devTab === 'node' && d.nodeId !== selNode) return false;
+        if (wsState.devTab === 'error' && d.severity !== 'error') return false;
+        if (wsState.devTab === 'warn' && d.severity !== 'warn') return false;
+        if (wsState.devTab === 'confirmed' && d.status !== 'confirmed') return false;
+        if (wsState.devCodeFilter && d.code !== wsState.devCodeFilter) return false;
+        return true;
+      });
+    }
+
+    function toggleDevSelect(devId) {
+      const idx = wsState.selectedDevIds.indexOf(devId);
+      if (idx >= 0) wsState.selectedDevIds.splice(idx, 1);
+      else wsState.selectedDevIds.push(devId);
+      renderWorkspace();
+    }
+
+    function toggleSelectAllVisible(checked) {
+      const visible = getFilteredDevs().map(d => d.id);
+      if (checked) {
+        const set = new Set([...wsState.selectedDevIds, ...visible]);
+        wsState.selectedDevIds = Array.from(set);
+      } else {
+        const visSet = new Set(visible);
+        wsState.selectedDevIds = wsState.selectedDevIds.filter(id => !visSet.has(id));
+      }
+      renderWorkspace();
+    }
+
+    function toggleSelectAllScope(scope, checked) {
+      const devs = getTaskDeviations(wsState.taskId);
+      const targetIds = (scope === 'node'
+        ? devs.filter(d => d.nodeId === wsState.selectedNodeId)
+        : devs
+      ).map(d => d.id);
+      if (checked) {
+        wsState.selectedDevIds = Array.from(new Set([...wsState.selectedDevIds, ...targetIds]));
+      } else {
+        const targetSet = new Set(targetIds);
+        wsState.selectedDevIds = wsState.selectedDevIds.filter(id => !targetSet.has(id));
+      }
+      renderWorkspace();
+    }
+
+    function setCodeFilter(code) {
+      wsState.devCodeFilter = code || null;
+      if (wsState.devtoolsCollapsed) wsState.devtoolsCollapsed = false;
+      renderWorkspace();
+    }
+
+    function toggleCodeFilter(code) {
+      wsState.devCodeFilter = wsState.devCodeFilter === code ? null : code;
+      if (wsState.devtoolsCollapsed) wsState.devtoolsCollapsed = false;
+      renderWorkspace();
+    }
+
+    function selectAllByCode(code) {
+      const devs = getTaskDeviations(wsState.taskId);
+      const ids = devs.filter(d => d.code === code).map(d => d.id);
+      wsState.selectedDevIds = Array.from(new Set([...wsState.selectedDevIds, ...ids]));
+      renderWorkspace();
+    }
+
+    function clearDevSelection() {
+      wsState.selectedDevIds = [];
+      renderWorkspace();
+    }
+
+    function bulkSetDeviationStatus(status) {
+      if (!wsState.selectedDevIds.length || !wsState.taskId) return;
+      const devs = getTaskDeviations(wsState.taskId);
+      const selSet = new Set(wsState.selectedDevIds);
+      let changed = 0;
+      devs.forEach(d => {
+        if (selSet.has(d.id)) {
+          d.status = status;
+          changed++;
+        }
+      });
+      wsState.selectedDevIds = [];
+      showToast(status === 'confirmed'
+        ? `Групповое подтверждение: ${changed} откл. подтверждено ✓`
+        : `Групповое действие: ${changed} откл. отмечено как ложные ✕`);
+      renderWorkspace();
+    }
+
+    function saveDeviationComment(devId, val) {
+      const devs = getTaskDeviations(wsState.taskId);
+      const d = devs.find(x => x.id === devId);
+      if (d) d.comment = val;
+    }
+
+    function submitNewDeviation(e) {
+      e.preventDefault();
+      const sev = document.getElementById('newDevSev').value;
+      const title = document.getElementById('newDevTitle').value.trim();
+      const desc = document.getElementById('newDevDesc').value.trim();
+      if (!title) return;
+      const devs = getTaskDeviations(wsState.taskId);
+      const newDev = {
+        id: 'dev-' + Date.now(),
+        nodeId: wsState.selectedNodeId,
+        code: 'ARCH-0' + (devs.length + 1),
+        severity: sev,
+        short: title,
+        description: desc || title,
+        recommendation: 'Исправить согласно комментарию архитектора.',
+        status: 'confirmed',
+        comment: ''
+      };
+      devs.unshift(newDev);
+      showToast(`Зафиксировано отклонение ${newDev.code}`);
+      backToCompact();
+    }
+
+    function submitDecisionInline(e) {
+      e.preventDefault();
+      const decision = wsState.pendingDecision;
+      const comment = (wsState.decisionDraft || '').trim();
+      if (decision !== 'approved' && !comment) {
+        showToast('Для этого решения укажите комментарий');
+        return;
+      }
+      const id = wsState.taskId;
+      tasks = tasks.map(t => t.id === id ? { ...t, status: 'completed', decision, decisionComment: comment, daysAgo: 0 } : t);
+      save();
+      const labels = { approved: 'Согласовано', approved_with_remarks: 'Согласовано с замечаниями', rejected: 'Отклонено' };
+      showToast(`Задача ${id}: ${labels[decision]}` + (comment ? ' (с комментарием)' : ''));
+      closeWorkspace();
+      render();
+    }
+
+    function renderWorkspace() {
+      const devs = getTaskDeviations(wsState.taskId);
+      const selNode = wsState.selectedNodeId;
+      const elem = BPMN_ELEMENTS[selNode] || BPMN_ELEMENTS['n-gw1'];
+      const nodeDevs = devs.filter(d => d.nodeId === elem.id);
+
+      // Highlight active decision button in topbar
+      document.getElementById('btnDecApproved').classList.toggle('ws-dec-btn-active', wsState.panelMode === 'decision' && wsState.pendingDecision === 'approved');
+      document.getElementById('btnDecRemarks').classList.toggle('ws-dec-btn-active', wsState.panelMode === 'decision' && wsState.pendingDecision === 'approved_with_remarks');
+      document.getElementById('btnDecRejected').classList.toggle('ws-dec-btn-active', wsState.panelMode === 'decision' && wsState.pendingDecision === 'rejected');
+
+      // Diagram View
+      document.getElementById('zoomVal').textContent = Math.round(wsState.zoom * 100) + '%';
+      document.getElementById('bpmnStage').style.transform = `scale(${wsState.zoom})`;
+
+      const nodeBadge = (nodeId, x, y) => {
+        const list = devs.filter(item => item.nodeId === nodeId);
+        if (!list.length) return '';
+        const hasErr = list.some(i => i.severity === 'error');
+        const hasWarn = list.some(i => i.severity === 'warn');
+        const fill = hasErr ? '#f43f5e' : (hasWarn ? '#f59e0b' : '#0ea5e9');
+        return `<g transform="translate(${x},${y})"><circle r="11" fill="${fill}" stroke="#fff" stroke-width="2"/><text y="3.5" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">${list.length}</text></g>`;
+      };
+
+      document.getElementById('bpmnStage').innerHTML = `
+        <svg width="920" height="390" viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg" style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="38" height="390" fill="#f1f5f9" stroke="#e2e8f0" />
+          <text x="19" y="195" text-anchor="middle" fill="#334155" font-size="12" font-weight="700" transform="rotate(-90 19 195)">Процесс валидации · Блок КИБ (BPMN 2.0)</text>
+          <rect x="38" y="0" width="882" height="130" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="54" y="24" fill="#64748b" font-size="11" font-weight="600">Инициатор / Клиентский менеджер</text>
+          <rect x="38" y="130" width="882" height="130" fill="#fafbfc" stroke="#e2e8f0" />
+          <text x="54" y="154" fill="#64748b" font-size="11" font-weight="600">Риск-менеджмент / Юристы</text>
+          <rect x="38" y="260" width="882" height="130" fill="#ffffff" stroke="#e2e8f0" />
+          <text x="54" y="284" fill="#64748b" font-size="11" font-weight="600">Утверждение / Архив MASP</text>
+
+          <line x1="126" y1="74" x2="174" y2="74" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <line x1="316" y1="74" x2="368" y2="74" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <path d="M 396 102 L 396 195 L 456 195" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <text x="404" y="122" fill="#475569" font-size="10.5" font-weight="600">Да (&gt; 50 млн)</text>
+          <path d="M 424 74 L 680 74 L 680 325 L 700 325" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <text x="520" y="66" fill="#475569" font-size="10.5" font-weight="600">Нет</text>
+          <line x1="598" y1="195" x2="640" y2="195" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <path d="M 782 195 L 845 195 L 845 305" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+          <line x1="805" y1="325" x2="825" y2="325" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+
+          <g class="bpmn-node ${selNode==='n-start'?'selected':''}" onclick="selectNode('n-start')">
+            <circle class="node-shape" cx="108" cy="74" r="18" fill="#ecfdf5" stroke="#10b981" stroke-width="2" />
+            <text x="108" y="108" text-anchor="middle" fill="#475569" font-size="10.5">Старт</text>
+            ${nodeBadge('n-start', 122, 60)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-t1'?'selected':''}" onclick="selectNode('n-t1')">
+            <rect class="node-shape" x="176" y="46" width="140" height="56" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+            <text x="246" y="71" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="600">Регистрация</text>
+            <text x="246" y="87" text-anchor="middle" fill="#475569" font-size="11">заявки в СберДокс</text>
+            ${nodeBadge('n-t1', 310, 50)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-gw1'?'selected':''}" onclick="selectNode('n-gw1')">
+            <polygon class="node-shape" points="396,46 424,74 396,102 368,74" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" />
+            <text x="396" y="79" text-anchor="middle" fill="#b45309" font-size="16" font-weight="700">×</text>
+            <text x="396" y="38" text-anchor="middle" fill="#475569" font-size="10.5" font-weight="600">Сумма &gt; 50 млн?</text>
+            ${nodeBadge('n-gw1', 420, 52)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-t2'?'selected':''}" onclick="selectNode('n-t2')">
+            <rect class="node-shape" x="458" y="167" width="140" height="56" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+            <text x="528" y="192" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="600">Проверка рисков</text>
+            <text x="528" y="208" text-anchor="middle" fill="#475569" font-size="11">Оценка контрагента</text>
+            ${nodeBadge('n-t2', 592, 171)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-t3'?'selected':''}" onclick="selectNode('n-t3')">
+            <rect class="node-shape" x="642" y="167" width="140" height="56" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6" />
+            <text x="712" y="192" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="600">Юридическая</text>
+            <text x="712" y="208" text-anchor="middle" fill="#475569" font-size="11">экспертиза</text>
+            ${nodeBadge('n-t3', 776, 171)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-t4'?'selected':''}" onclick="selectNode('n-t4')">
+            <rect class="node-shape" x="702" y="297" width="102" height="56" rx="10" fill="#eef2ff" stroke="#818cf8" stroke-width="1.6" />
+            <text x="753" y="322" text-anchor="middle" fill="#3730a3" font-size="11.5" font-weight="600">Авто-выпуск</text>
+            <text x="753" y="338" text-anchor="middle" fill="#4f46e5" font-size="10.5">решения</text>
+            ${nodeBadge('n-t4', 798, 301)}
+          </g>
+          <g class="bpmn-node ${selNode==='n-end'?'selected':''}" onclick="selectNode('n-end')">
+            <circle class="node-shape" cx="845" cy="325" r="18" fill="#fff1f2" stroke="#f43f5e" stroke-width="3" />
+            <text x="845" y="359" text-anchor="middle" fill="#475569" font-size="10.5">Конец</text>
+            ${nodeBadge('n-end', 860, 310)}
+          </g>
+        </svg>
+      `;
+
+      // Render Bottom DevTools Panel (synced with BPMN diagram)
+      const dtPanel = document.getElementById('devtoolsPanel');
+      const hResizer = document.getElementById('wsHResizer');
+      dtPanel.classList.toggle('collapsed', wsState.devtoolsCollapsed);
+      hResizer.classList.toggle('hidden', wsState.devtoolsCollapsed);
+      document.getElementById('toggleDevtoolsBtn').textContent = wsState.devtoolsCollapsed ? '▴' : '▾';
+
+      document.getElementById('dtCountAll').textContent = devs.length;
+      document.getElementById('dtCountNode').textContent = nodeDevs.length;
+      document.getElementById('dtCountErr').textContent = devs.filter(d => d.severity === 'error').length;
+      document.getElementById('dtCountWarn').textContent = devs.filter(d => d.severity === 'warn').length;
+      document.getElementById('dtCountConf').textContent = devs.filter(d => d.status === 'confirmed').length;
+
+      document.querySelectorAll('.dt-tab').forEach(b => b.classList.toggle('active', b.dataset.dtab === wsState.devTab));
+
+      // Populate code filter dropdown with counts
+      const codeCounts = {};
+      devs.forEach(d => { codeCounts[d.code] = (codeCounts[d.code] || 0) + 1; });
+      const codeSel = document.getElementById('devCodeFilterSelect');
+      if (codeSel) {
+        codeSel.innerHTML = `<option value="">Все номера (${devs.length})</option>` +
+          Object.entries(codeCounts).map(([code, cnt]) =>
+            `<option value="${code}" ${wsState.devCodeFilter === code ? 'selected' : ''}>${code} (${cnt} шт.)</option>`
+          ).join('');
+      }
+
+      const filteredDevs = getFilteredDevs();
+      const selSet = new Set(wsState.selectedDevIds);
+      const visibleSelectedCount = filteredDevs.filter(d => selSet.has(d.id)).length;
+      const selectAllChk = document.getElementById('dtSelectAllChk');
+      if (selectAllChk) {
+        selectAllChk.checked = filteredDevs.length > 0 && visibleSelectedCount === filteredDevs.length;
+        selectAllChk.indeterminate = visibleSelectedCount > 0 && visibleSelectedCount < filteredDevs.length;
+      }
+
+      const bulkBar = document.getElementById('dtBulkBar');
+      if (bulkBar) {
+        const hasFilter = Boolean(wsState.devCodeFilter);
+        const selCount = wsState.selectedDevIds.length;
+        if (hasFilter || selCount > 0) {
+          bulkBar.style.display = 'flex';
+          bulkBar.innerHTML = `
+            <div class="dt-bulk-left">
+              ${hasFilter ? `
+                <span class="dt-code-filter-pill">
+                  Номер: ${wsState.devCodeFilter}
+                  <button type="button" onclick="setCodeFilter('')" title="Сбросить фильтр по номеру">×</button>
+                </span>
+                <button type="button" class="btn-secondary" style="height:24px;font-size:11px;padding:0 8px;" onclick="selectAllByCode('${wsState.devCodeFilter}')">Выбрать все ${wsState.devCodeFilter}</button>
+              ` : ''}
+              ${selCount > 0 ? `<span style="font-weight:700;color:var(--indigo);">Выбрано: ${selCount}</span>` : ''}
+            </div>
+            <div class="dt-bulk-right">
+              ${selCount > 0 ? `
+                <button type="button" class="btn-primary" style="height:25px;font-size:11.5px;padding:0 10px;" onclick="bulkSetDeviationStatus('confirmed')">Подтвердить выбранные (${selCount}) ✓</button>
+                <button type="button" class="btn-secondary" style="height:25px;font-size:11.5px;padding:0 10px;" onclick="bulkSetDeviationStatus('dismissed')">Ложные ✕</button>
+                <button type="button" class="btn-secondary" style="height:25px;font-size:11.5px;padding:0 8px;" onclick="clearDevSelection()">Снять</button>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          bulkBar.style.display = 'none';
+          bulkBar.innerHTML = '';
+        }
+      }
+
+      const devStatusIcon = (s) => s === 'confirmed'
+        ? `<span class="dev-status-icon confirmed" title="Подтверждено Архитектором процессов" aria-label="Подтверждено Архитектором процессов">✓</span>`
+        : (s === 'dismissed'
+          ? `<span class="dev-status-icon dismissed" title="Отклонено Архитектором процессов" aria-label="Отклонено Архитектором процессов">✕</span>`
+          : '');
+
+      const statusPill = (s) => s === 'confirmed' || s === 'dismissed'
+        ? devStatusIcon(s)
+        : `<span class="pill remarks">На проверке</span>`;
+
+      document.getElementById('devtoolsList').innerHTML = filteredDevs.length ? filteredDevs.map(d => {
+        const el = BPMN_ELEMENTS[d.nodeId];
+        const isSel = wsState.selectedDevId === d.id;
+        const isChecked = selSet.has(d.id);
+        const isNodeMatch = d.nodeId === selNode;
+        return `
+          <div class="dev-row ${isSel ? 'selected' : (isChecked ? 'checked-row' : (isNodeMatch ? 'node-match' : ''))}" onclick="openDevFocus('${d.id}')">
+            <input type="checkbox" class="dev-chk" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();" onchange="toggleDevSelect('${d.id}')" title="Выбрать для группового действия" />
+            <span class="sev-icon ${d.severity}">${d.severity === 'error' ? '✕' : (d.severity === 'warn' ? '!' : 'i')}</span>
+            <span class="rule-code" onclick="event.stopPropagation(); toggleCodeFilter('${d.code}')" title="Отфильтровать по номеру ${d.code}">${d.code}</span>
+            <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${d.short}</span>
+            <span style="color:var(--text-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${el ? el.name : d.nodeId}</span>
+            <span>${statusPill(d.status)}</span>
+          </div>
+        `;
+      }).join('') : `<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:12.5px;">Нет отклонений в этой категории</div>`;
+
+      // Render Adaptive Right Panel (never overlaps BPMN or bottom panel)
+      const drawer = document.getElementById('wsRightDrawer');
+      const resizer = document.getElementById('wsResizer');
+      const toggleBtn = document.getElementById('toggleRightBtn');
+      const isExpanded = wsState.panelMode === 'view-dev' || wsState.panelMode === 'new-dev' || wsState.panelMode === 'decision';
+      const isAiMode = wsState.panelMode === 'ai-chat';
+      const isCollapsed = wsState.panelMode === 'collapsed';
+
+      drawer.classList.toggle('collapsed', isCollapsed);
+      drawer.classList.toggle('expanded', isExpanded);
+      drawer.classList.toggle('ai-mode', isAiMode);
+      drawer.classList.remove('decision-mode');
+      resizer.classList.toggle('hidden', isCollapsed);
+      toggleBtn.textContent = isCollapsed ? 'Показать панель ⇤' : 'Скрыть панель ⇥';
+      const aiBtnEl = document.getElementById('btnAiChat');
+      if (aiBtnEl) aiBtnEl.classList.toggle('active', isAiMode);
+
+      if (isAiMode) {
+        const msgs = getAiMessages(wsState.taskId);
+        drawer.innerHTML = `
+          <div class="ai-chat-wrap">
+            <div class="ws-drawer-head">
+              <span class="ws-drawer-title">✨ AI-ассистент MASP</span>
+              <button class="icon-close" onclick="toggleAiChat()" title="Вернуться к описанию элемента">×</button>
+            </div>
+            <div class="ai-context-bar">
+              <span>Элемент: <strong>${elem.name}</strong></span>
+              <span class="pill base">${elem.type}</span>
+            </div>
+            <div class="ai-quick-prompts">
+              <button class="ai-chip" onclick="sendAiPrompt('Проверь элемент по кукбуку нотации', 'cookbook')">📘 Консультация по кукбуку нотации</button>
+            </div>
+            <div class="ai-messages" id="aiMessagesFeed">
+              ${msgs.map(m => `
+                <div class="ai-msg ${m.role}">
+                  <div>${m.text}</div>
+                  ${m.action ? `
+                    <div class="ai-msg-actions">
+                      <button class="ai-action-btn" onclick="applyAiAction('${m.action.type}', '${encodeURIComponent(m.action.text)}')">${m.action.label}</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <form class="ai-input-bar" onsubmit="event.preventDefault(); sendAiPrompt();">
+              <div class="ai-field-wrap grow">
+                <input id="aiChatInput" type="text" placeholder="Спросите про кукбук, элемент или отклонение..." autocomplete="off" />
+                <div class="ai-rewrite-tools">
+                  <button type="button" class="ai-undo-btn" id="undo_aiChatInput" onclick="undoAiRewrite('aiChatInput', 'chat')" title="Вернуть исходный текст">↩</button>
+                  <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('aiChatInput', 'chat', this)" title="Переформулировать красиво с помощью ИИ">✨</button>
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" style="height:36px;padding:0 14px;font-size:12.5px;">Отправить</button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const elemPassportHtml = `
+        <span class="pill base" style="width:fit-content;">${elem.type}</span>
+        <div style="font-size:16px;font-weight:700;color:var(--text);line-height:1.3;">${elem.name}</div>
+        <div class="dev-detail-card">
+          <strong>Роль / Дорожка</strong>
+          ${elem.role}
+        </div>
+        <div class="elem-desc-card">
+          <strong>Описание элемента (ARIS)</strong>
+          ${elem.description}
+        </div>
+      `;
+
+      const renderDrawerBulkBox = (list, scope, chkId) => {
+        if (!list.length) return '';
+        const listSelCount = list.filter(d => selSet.has(d.id)).length;
+        const allSelected = listSelCount === list.length;
+        const totalSel = wsState.selectedDevIds.length;
+        return `
+          <div class="drawer-bulk-box ${totalSel > 0 ? 'has-selection' : ''}">
+            <div class="drawer-bulk-top">
+              <label>
+                <input type="checkbox" id="${chkId}" class="dev-chk" ${allSelected ? 'checked' : ''} onchange="toggleSelectAllScope('${scope}', this.checked)" />
+                <span>Выбрать все (${list.length})</span>
+              </label>
+              ${totalSel > 0 ? `<span style="font-weight:700;color:var(--indigo);">Выбрано: ${totalSel}</span>` : ''}
+            </div>
+            ${totalSel > 0 ? `
+              <div class="drawer-bulk-actions">
+                <button type="button" class="btn-primary" style="height:25px;font-size:11px;padding:0 9px;flex:1;justify-content:center;" onclick="bulkSetDeviationStatus('confirmed')">Подтвердить (${totalSel}) ✓</button>
+                <button type="button" class="btn-secondary" style="height:25px;font-size:11px;padding:0 9px;flex:1;justify-content:center;" onclick="bulkSetDeviationStatus('dismissed')">Ложные ✕</button>
+                <button type="button" class="btn-secondary" style="height:25px;font-size:11px;padding:0 8px;" onclick="clearDevSelection()">Снять</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      if (wsState.panelMode === 'compact') {
+        drawer.innerHTML = `
+          <div class="ws-drawer-head">
+            <h3>Элемент схемы</h3>
+            <button class="icon-close" onclick="toggleRightDrawer()" title="Свернуть">⇥</button>
+          </div>
+          <div class="ws-drawer-body">
+            ${elemPassportHtml}
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+              <span style="font-size:12px;font-weight:700;color:var(--text);">Отклонения (${nodeDevs.length})</span>
+              <button class="btn-primary" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openNewDevFocus()">+ Зафиксировать</button>
+            </div>
+            ${renderDrawerBulkBox(nodeDevs, 'node', 'drawerSelectAllNodeChk')}
+            ${nodeDevs.length ? nodeDevs.map(d => {
+              const sevClass = d.severity === 'error' ? 'rejected' : (d.severity === 'warn' ? 'remarks' : 'base');
+              const sevTxt = d.severity === 'error' ? 'Критичное' : (d.severity === 'warn' ? 'Предупреждение' : 'Инфо');
+              const isChecked = selSet.has(d.id);
+              return `
+                <div class="dev-item-compact ${isChecked ? 'checked-card' : ''}" onclick="openDevFocus('${d.id}')">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                      <input type="checkbox" class="dev-chk" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();" onchange="toggleDevSelect('${d.id}')" title="Выбрать для группового действия" />
+                      <span class="pill ${sevClass}">${sevTxt}</span>
+                    </span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                      ${devStatusIcon(d.status)}
+                      <span class="rule-code">${d.code}</span>
+                    </span>
+                  </div>
+                  <div style="font-size:12.5px;font-weight:500;color:var(--text);line-height:1.35;">${d.short}</div>
+                  <div style="font-size:11px;color:var(--indigo);font-weight:600;">Открыть широко →</div>
+                </div>
+              `;
+            }).join('') : `<div style="font-size:12px;color:var(--text-muted);padding:10px;background:var(--bg-subtle);border-radius:10px;border:1px dashed var(--border);">По этому элементу отклонений пока нет</div>`}
+          </div>
+        `;
+        const nodeChk = document.getElementById('drawerSelectAllNodeChk');
+        if (nodeChk) {
+          const cnt = nodeDevs.filter(d => selSet.has(d.id)).length;
+          nodeChk.indeterminate = cnt > 0 && cnt < nodeDevs.length;
+        }
+      } else if (wsState.panelMode === 'new-dev') {
+        drawer.innerHTML = `
+          <div class="ws-drawer-head">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <button class="btn-secondary" style="height:26px;font-size:11.5px;padding:0 9px;" onclick="backToCompact()">← Свернуть</button>
+              <h3>Новое отклонение · ${elem.name}</h3>
+            </div>
+            <button class="icon-close" onclick="backToCompact()" title="Закрыть редактор">×</button>
+          </div>
+          <div class="ws-focus-grid">
+            <div class="ws-focus-left">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--indigo);">Описание элемента схемы</div>
+              ${elemPassportHtml}
+            </div>
+            <form class="ws-focus-right" onsubmit="submitNewDeviation(event)">
+              <div style="font-size:15px;font-weight:700;">Зафиксировать отклонение</div>
+              <div class="form-group" style="margin-top:0;">
+                <label>Критичность</label>
+                <select id="newDevSev">
+                  <option value="error">Критичное отклонение</option>
+                  <option value="warn" selected>Предупреждение</option>
+                  <option value="info">Рекомендация</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-top:0;">
+                <label>Краткая суть отклонения *</label>
+                <div class="ai-field-wrap">
+                  <input id="newDevTitle" required placeholder="Например: Не указан SLA или отсутствует ветка по умолчанию" />
+                  <div class="ai-rewrite-tools">
+                    <button type="button" class="ai-undo-btn" id="undo_newDevTitle" onclick="undoAiRewrite('newDevTitle', 'dev-title')" title="Вернуть исходный текст">↩</button>
+                    <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('newDevTitle', 'dev-title', this)" title="Переформулировать красиво с помощью ИИ">✨</button>
+                  </div>
+                </div>
+              </div>
+              <div class="form-group" style="margin-top:0;flex:1;display:flex;flex-direction:column;">
+                <label>Подробное описание и рекомендации для автора</label>
+                <div class="ai-field-wrap is-textarea grow">
+                  <textarea id="newDevDesc" class="comment-area" style="flex:1;min-height:180px;" placeholder="Опишите отклонение подробно, опираясь на описание элемента слева..."></textarea>
+                  <div class="ai-rewrite-tools">
+                    <button type="button" class="ai-undo-btn" id="undo_newDevDesc" onclick="undoAiRewrite('newDevDesc', 'dev-desc')" title="Вернуть исходный текст">↩</button>
+                    <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('newDevDesc', 'dev-desc', this)" title="Переформулировать красиво с помощью ИИ">✨</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--border);">
+                <button type="button" class="btn-secondary" onclick="backToCompact()">Отмена</button>
+                <button type="submit" class="btn-primary">Сохранить отклонение</button>
+              </div>
+            </form>
+          </div>
+        `;
+      } else if (wsState.panelMode === 'view-dev') {
+        const d = devs.find(x => x.id === wsState.selectedDevId) || nodeDevs[0];
+        if (!d) { backToCompact(); return; }
+        const sevLabel = d.severity === 'error' ? 'Критичное отклонение' : (d.severity === 'warn' ? 'Предупреждение' : 'Рекомендация');
+        const sevClass = d.severity === 'error' ? 'rejected' : (d.severity === 'warn' ? 'remarks' : 'base');
+        drawer.innerHTML = `
+          <div class="ws-drawer-head">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <button class="btn-secondary" style="height:26px;font-size:11.5px;padding:0 9px;" onclick="backToCompact()">← Свернуть</button>
+              <h3>Разбор отклонения · ${d.code}</h3>
+            </div>
+            <button class="icon-close" onclick="backToCompact()" title="Закрыть редактор">×</button>
+          </div>
+          <div class="ws-focus-grid">
+            <div class="ws-focus-left">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--indigo);">Описание элемента схемы</div>
+              ${elemPassportHtml}
+            </div>
+            <div class="ws-focus-right">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pill ${sevClass}">${sevLabel}</span>
+                <span class="rule-code">${d.code}</span>
+                ${devStatusIcon(d.status)}
+              </div>
+              <div style="font-size:15.5px;font-weight:700;line-height:1.35;">${d.short}</div>
+              <div class="dev-detail-card">
+                <strong>Суть отклонения</strong>
+                ${d.description}
+              </div>
+              <div class="ai-box">
+                <strong>Рекомендация ИИ MASP</strong>
+                ${d.recommendation}
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;">
+                <label style="display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">Комментарий архитектора</label>
+                <div class="ai-field-wrap is-textarea grow">
+                  <textarea id="devCommentArea" class="comment-area" style="flex:1;min-height:140px;" placeholder="Напишите развернутый комментарий для автора схемы..." oninput="saveDeviationComment('${d.id}', this.value)">${d.comment || ''}</textarea>
+                  <div class="ai-rewrite-tools">
+                    <button type="button" class="ai-undo-btn" id="undo_devCommentArea" onclick="undoAiRewrite('devCommentArea', 'dev-comment', '${d.id}')" title="Вернуть исходный текст">↩</button>
+                    <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('devCommentArea', 'dev-comment', this, '${d.id}')" title="Переформулировать красиво с помощью ИИ">✨</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+                <button class="btn-primary" style="flex:1;justify-content:center;" ${d.status === 'confirmed' ? 'disabled title="Отклонение уже подтверждено"' : ''} onclick="setDeviationStatus('${d.id}', 'confirmed');backToCompact()">Подтвердить ✓</button>
+                <button class="btn-secondary" style="flex:1;justify-content:center;" ${d.status === 'dismissed' ? 'disabled title="Отклонение уже отклонено"' : ''} onclick="setDeviationStatus('${d.id}', 'dismissed');backToCompact()">Ложное ✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (wsState.panelMode === 'decision') {
+        const d = wsState.pendingDecision;
+        const req = d !== 'approved';
+        const errCnt = devs.filter(x => x.severity === 'error').length;
+        const confCnt = devs.filter(x => x.status === 'confirmed').length;
+        drawer.innerHTML = `
+          <div class="ws-drawer-head">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <button class="btn-secondary" style="height:26px;font-size:11.5px;padding:0 9px;" onclick="backToCompact()">← Свернуть</button>
+              <h3>Итоговое решение по схеме</h3>
+            </div>
+            <button class="icon-close" onclick="backToCompact()" title="Закрыть">×</button>
+          </div>
+          <div class="ws-focus-grid">
+            <div class="ws-focus-left">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--indigo);">Сводка по отклонениям</div>
+              <div class="dev-detail-card" style="background:var(--bg);">
+                <strong>Статистика проверки</strong>
+                Всего на схеме: <b>${devs.length}</b><br/>
+                Критичных: <b style="color:var(--rose-text);">${errCnt}</b> · Подтверждено: <b style="color:var(--emerald-text);">${confCnt}</b>
+              </div>
+              ${renderDrawerBulkBox(devs, 'all', 'drawerSelectAllDecisionChk')}
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${devs.map(item => {
+                  const el = BPMN_ELEMENTS[item.nodeId];
+                  const sevClass = item.severity === 'error' ? 'rejected' : (item.severity === 'warn' ? 'remarks' : 'base');
+                  const sevTxt = item.severity === 'error' ? 'Критичное' : (item.severity === 'warn' ? 'Предупреждение' : 'Инфо');
+                  const isChecked = selSet.has(item.id);
+                  return `
+                    <div class="dev-item-compact ${isChecked ? 'checked-card' : ''}" onclick="openDevFocus('${item.id}')">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                          <input type="checkbox" class="dev-chk" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();" onchange="toggleDevSelect('${item.id}')" title="Выбрать для группового действия" />
+                          <span class="pill ${sevClass}">${sevTxt}</span>
+                        </span>
+                        <span style="display:inline-flex;align-items:center;gap:6px;">
+                          ${devStatusIcon(item.status)}
+                          <span class="rule-code">${item.code}</span>
+                        </span>
+                      </div>
+                      <div style="font-size:12px;font-weight:600;color:var(--text);line-height:1.35;">${item.short}</div>
+                      <div style="font-size:11px;color:var(--text-muted);">${el ? el.name : item.nodeId}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <form class="ws-focus-right" onsubmit="submitDecisionInline(event)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <span style="font-size:12px;font-weight:600;color:var(--text-muted);">Итоговое решение:</span>
+                ${decisionBadge(d)}
+              </div>
+              <div class="form-group" style="margin-top:0;flex:1;display:flex;flex-direction:column;">
+                <label>${req ? 'Комментарий к решению (обязательно) *' : 'Комментарий к решению (опционально)'}</label>
+                <div class="ai-field-wrap is-textarea grow">
+                  <textarea id="decisionCommentArea" class="comment-area" style="flex:1;min-height:220px;" ${req ? 'required' : ''} placeholder="Сформулируйте итоговый вывод и ключевые замечания для автора схемы, опираясь на сводку слева..." oninput="wsState.decisionDraft = this.value">${wsState.decisionDraft || ''}</textarea>
+                  <div class="ai-rewrite-tools">
+                    <button type="button" class="ai-undo-btn" id="undo_decisionCommentArea" onclick="undoAiRewrite('decisionCommentArea', 'decision')" title="Вернуть исходный текст">↩</button>
+                    <button type="button" class="ai-rewrite-btn" onclick="aiRewriteField('decisionCommentArea', 'decision', this)" title="Переформулировать красиво с помощью ИИ">✨</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid var(--border);">
+                <button type="button" class="btn-secondary" onclick="backToCompact()">Отмена</button>
+                <button type="submit" class="btn-primary" style="flex:1;justify-content:center;">Завершить задачу</button>
+              </div>
+            </form>
+          </div>
+        `;
+        const decChk = document.getElementById('drawerSelectAllDecisionChk');
+        if (decChk) {
+          const cnt = devs.filter(item => selSet.has(item.id)).length;
+          decChk.indeterminate = cnt > 0 && cnt < devs.length;
+        }
+      }
+    }
+
+    // Draggable resizers (right panel width + bottom DevTools height)
+    (function initResizers() {
+      const vResizer = document.getElementById('wsResizer');
+      const drawer = document.getElementById('wsRightDrawer');
+      let vDrag = false;
+      vResizer.addEventListener('mousedown', () => {
+        vDrag = true;
+        vResizer.classList.add('dragging');
+        drawer.classList.add('resizing');
+        document.body.style.userSelect = 'none';
+      });
+
+      const hResizer = document.getElementById('wsHResizer');
+      const dtPanel = document.getElementById('devtoolsPanel');
+      let hDrag = false;
+      hResizer.addEventListener('mousedown', () => {
+        hDrag = true;
+        hResizer.classList.add('dragging');
+        dtPanel.classList.add('resizing');
+        document.body.style.userSelect = 'none';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (vDrag) {
+          const w = Math.min(window.innerWidth - 360, Math.max(280, window.innerWidth - e.clientX));
+          drawer.style.width = w + 'px';
+        }
+        if (hDrag) {
+          const h = Math.min(window.innerHeight - 220, Math.max(100, window.innerHeight - e.clientY));
+          dtPanel.style.height = h + 'px';
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (vDrag) {
+          vDrag = false;
+          vResizer.classList.remove('dragging');
+          drawer.classList.remove('resizing');
+          document.body.style.userSelect = '';
+        }
+        if (hDrag) {
+          hDrag = false;
+          hResizer.classList.remove('dragging');
+          dtPanel.classList.remove('resizing');
+          document.body.style.userSelect = '';
+        }
+      });
+    })();
+
+    function openModal() { document.getElementById('createModal').classList.add('open'); }
+    function closeModal() { document.getElementById('createModal').classList.remove('open'); }
+
+    function handleCreate(e) {
+      e.preventDefault();
+      const id = document.getElementById('fId').value.trim();
+      const title = document.getElementById('fTitle').value.trim();
+      const complexity = document.getElementById('fComplexity').value;
+      const tribe = document.getElementById('fTribe').value;
+      tasks.unshift({
+        id, title, status: 'assigned', complexity,
+        version: 'П55555-07-01.00', block: 'КИБ', tribe,
+        author: 'Анна (Архитектор)',
+        createdAt: '2026-04-03', deadline: '2026-04-12'
+      });
+      save();
+      closeModal();
+      document.getElementById('createForm').reset();
+      state.tab = 'assigned';
+      state.view = 'cards';
+      showToast(`Создана задача ${id}`);
+      render();
+    }
+
+    function exportCSV() {
+      const rows = getFiltered();
+      const header = ['Номер','Процесс','Статус','Решение','Сложность','Блок','Трайб','Автор','Дата'];
+      const csv = [header, ...rows.map(r => [r.id, r.title, r.status, r.decision||'', r.complexity, r.block, r.tribe, r.author, r.deadline])]
+        .map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `masp-tasks-${state.tab}.csv`;
+      a.click();
+      showToast(`Экспортировано ${rows.length} задач в CSV`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    let activeSection = 'tasks';
+
+    function toggleLeftMenu() {
+      const drawer = document.getElementById('leftMenuDrawer');
+      if (drawer.classList.contains('open')) closeLeftMenu();
+      else openLeftMenu();
+    }
+    function openLeftMenu() {
+      document.getElementById('leftMenuBackdrop').classList.add('open');
+      document.getElementById('leftMenuDrawer').classList.add('open');
+    }
+    function closeLeftMenu() {
+      document.getElementById('leftMenuBackdrop').classList.remove('open');
+      document.getElementById('leftMenuDrawer').classList.remove('open');
+    }
+    function setSection(sec) {
+      closeLeftMenu();
+      if (sec === 'overview' || sec === 'team') {
+        showToast(`Раздел «${sec === 'overview' ? 'Обзор' : 'Команда'}» в разработке`);
+        return;
+      }
+      if (document.getElementById('workspaceOverlay').classList.contains('open')) {
+        closeWorkspace();
+      }
+      activeSection = sec;
+      document.querySelectorAll('[data-section]').forEach(el => {
+        el.classList.toggle('active', el.dataset.section === sec);
+      });
+      document.getElementById('tasksSection').style.display = sec === 'tasks' ? 'block' : 'none';
+      document.getElementById('analyticsSection').style.display = sec === 'analytics' ? 'block' : 'none';
+      if (sec === 'analytics') renderAnalytics();
+      else render();
+    }
+
+    function renderAnalytics() {
+      const completed = tasks.filter(t => t.status === 'completed');
+      const approved = completed.filter(t => t.decision === 'approved').length;
+      const remarks = completed.filter(t => t.decision === 'approved_with_remarks').length;
+      const rejected = completed.filter(t => t.decision === 'rejected').length;
+      const compTotal = completed.length || 1;
+
+      const byComplexity = ['Экспертная', 'Сложная', 'Средняя', 'Базовая', 'Простая'].map(c => ({
+        label: c,
+        count: tasks.filter(t => t.complexity === c).length
+      }));
+      const byTribe = [
+        { label: 'Малый и Микро Бизнес', count: tasks.filter(t => t.tribe === 'Малый и Микро Бизнес').length },
+        { label: 'Корпоративные клиенты 360', count: tasks.filter(t => t.tribe === 'Корпоративные клиенты 360').length }
+      ];
+      const authorMap = {};
+      tasks.forEach(t => { authorMap[t.author] = (authorMap[t.author] || 0) + 1; });
+      const topAuthors = Object.entries(authorMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const maxAuthor = topAuthors[0]?.[1] || 1;
+
+      const bar = (label, val, pct, color) => `
+        <div>
+          <div class="bar-row-head"><span class="bar-label">${label}</span><span class="bar-val">${val}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;${color ? `background:${color};` : ''}"></div></div>
+        </div>`;
+
+      document.getElementById('analyticsSection').innerHTML = `
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Аналитика валидации MASP</h1>
+            <p class="page-sub">Сводные показатели качества бизнес-процессов · Блок КИБ</p>
+          </div>
+          <button class="btn-secondary" onclick="setSection('tasks')">← К задачам</button>
+        </div>
+
+        <section class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">Всего валидировано</div>
+            <div class="kpi-value">${completed.length}</div>
+            <div class="kpi-meta indigo">Из ${tasks.length} задач в реестре</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Согласовано</div>
+            <div class="kpi-value">${Math.round((approved / compTotal) * 100)}%</div>
+            <div class="kpi-meta emerald">${approved} без замечаний</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">С замечаниями</div>
+            <div class="kpi-value">${Math.round((remarks / compTotal) * 100)}%</div>
+            <div class="kpi-meta muted">${remarks} требуют доработки</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">Отклонено</div>
+            <div class="kpi-value">${Math.round((rejected / compTotal) * 100)}%</div>
+            <div class="kpi-meta" style="color:var(--rose-text);">${rejected} критичных нарушений</div>
+          </div>
+        </section>
+
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h3>Распределение итоговых решений</h3>
+            <div class="bar-list">
+              ${bar('Согласовано', `${approved} (${Math.round((approved / compTotal) * 100)}%)`, (approved / compTotal) * 100, '#10b981')}
+              ${bar('С замечаниями', `${remarks} (${Math.round((remarks / compTotal) * 100)}%)`, (remarks / compTotal) * 100, '#f59e0b')}
+              ${bar('Отклонено', `${rejected} (${Math.round((rejected / compTotal) * 100)}%)`, (rejected / compTotal) * 100, '#f43f5e')}
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Задачи по сложности</h3>
+            <div class="bar-list">
+              ${byComplexity.map(x => bar(x.label, x.count, (x.count / (tasks.length || 1)) * 100)).join('')}
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Нагрузка по трайбам</h3>
+            <div class="bar-list">
+              ${byTribe.map(x => bar(x.label, `${x.count} (${Math.round((x.count / (tasks.length || 1)) * 100)}%)`, (x.count / (tasks.length || 1)) * 100)).join('')}
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>Топ авторов процессов</h3>
+            <div class="bar-list">
+              ${topAuthors.map(([name, cnt]) => bar(name, cnt, (cnt / maxAuthor) * 100)).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeLeftMenu();
+        closePdfMenu();
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      state.page = 1;
+      if (activeSection !== 'tasks') setSection('tasks');
+      else render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
