@@ -1531,6 +1531,7 @@
       border-right: 1px solid var(--border);
       background: var(--bg-subtle);
       overflow-y: auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -1539,6 +1540,7 @@
       padding: 18px 20px;
       background: var(--bg);
       overflow-y: auto;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -3145,7 +3147,8 @@
       const drawer = document.getElementById('wsRightDrawer');
       const resizer = document.getElementById('wsResizer');
       const toggleBtn = document.getElementById('toggleRightBtn');
-      const isExpanded = wsState.panelMode === 'view-dev' || wsState.panelMode === 'new-dev' || wsState.panelMode === 'decision';
+      const hasNodeDevs = nodeDevs.length > 0;
+      const isExpanded = wsState.panelMode === 'view-dev' || wsState.panelMode === 'new-dev' || wsState.panelMode === 'decision' || (wsState.panelMode === 'compact' && hasNodeDevs);
       const isAiMode = wsState.panelMode === 'ai-chat';
       const isCollapsed = wsState.panelMode === 'collapsed';
 
@@ -3239,41 +3242,65 @@
       };
 
       if (wsState.panelMode === 'compact') {
-        drawer.innerHTML = `
-          <div class="ws-drawer-head">
-            <h3>Элемент схемы</h3>
-            <button class="icon-close" onclick="toggleRightDrawer()" title="Свернуть">⇥</button>
-          </div>
-          <div class="ws-drawer-body">
-            ${elemPassportHtml}
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-              <span style="font-size:12px;font-weight:700;color:var(--text);">Отклонения (${nodeDevs.length})</span>
-              <button class="btn-primary" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openNewDevFocus()">+ Зафиксировать</button>
+        const devCardsHtml = nodeDevs.map(d => {
+          const sevClass = d.severity === 'error' ? 'rejected' : (d.severity === 'warn' ? 'remarks' : 'base');
+          const sevTxt = d.severity === 'error' ? 'Критичное' : (d.severity === 'warn' ? 'Предупреждение' : 'Инфо');
+          const isChecked = selSet.has(d.id);
+          return `
+            <div class="dev-item-compact ${isChecked ? 'checked-card' : ''}" onclick="openDevFocus('${d.id}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  <input type="checkbox" class="dev-chk" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();" onchange="toggleDevSelect('${d.id}')" title="Выбрать для группового действия" />
+                  <span class="pill ${sevClass}">${sevTxt}</span>
+                </span>
+                <span style="display:inline-flex;align-items:center;gap:6px;">
+                  ${devStatusIcon(d.status)}
+                  <span class="rule-code">${d.code}</span>
+                </span>
+              </div>
+              <div style="font-size:12.5px;font-weight:500;color:var(--text);line-height:1.35;">${d.short}</div>
+              <div style="font-size:11px;color:var(--indigo);font-weight:600;">Открыть разбор →</div>
             </div>
-            ${renderDrawerBulkBox(nodeDevs, 'node', 'drawerSelectAllNodeChk')}
-            ${nodeDevs.length ? nodeDevs.map(d => {
-              const sevClass = d.severity === 'error' ? 'rejected' : (d.severity === 'warn' ? 'remarks' : 'base');
-              const sevTxt = d.severity === 'error' ? 'Критичное' : (d.severity === 'warn' ? 'Предупреждение' : 'Инфо');
-              const isChecked = selSet.has(d.id);
-              return `
-                <div class="dev-item-compact ${isChecked ? 'checked-card' : ''}" onclick="openDevFocus('${d.id}')">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                    <span style="display:inline-flex;align-items:center;gap:6px;">
-                      <input type="checkbox" class="dev-chk" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();" onchange="toggleDevSelect('${d.id}')" title="Выбрать для группового действия" />
-                      <span class="pill ${sevClass}">${sevTxt}</span>
-                    </span>
-                    <span style="display:inline-flex;align-items:center;gap:6px;">
-                      ${devStatusIcon(d.status)}
-                      <span class="rule-code">${d.code}</span>
-                    </span>
-                  </div>
-                  <div style="font-size:12.5px;font-weight:500;color:var(--text);line-height:1.35;">${d.short}</div>
-                  <div style="font-size:11px;color:var(--indigo);font-weight:600;">Открыть широко →</div>
+          `;
+        }).join('');
+
+        if (hasNodeDevs) {
+          drawer.innerHTML = `
+            <div class="ws-drawer-head">
+              <h3>Элемент схемы · ${elem.name}</h3>
+              <button class="icon-close" onclick="toggleRightDrawer()" title="Свернуть">⇥</button>
+            </div>
+            <div class="ws-focus-grid">
+              <div class="ws-focus-left">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--indigo);">Свойства элемента</div>
+                ${elemPassportHtml}
+              </div>
+              <div class="ws-focus-right">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span style="font-size:13px;font-weight:700;color:var(--text);">Отклонения (${nodeDevs.length})</span>
+                  <button class="btn-primary" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openNewDevFocus()">+ Зафиксировать</button>
                 </div>
-              `;
-            }).join('') : `<div style="font-size:12px;color:var(--text-muted);padding:10px;background:var(--bg-subtle);border-radius:10px;border:1px dashed var(--border);">По этому элементу отклонений пока нет</div>`}
-          </div>
-        `;
+                ${renderDrawerBulkBox(nodeDevs, 'node', 'drawerSelectAllNodeChk')}
+                ${devCardsHtml}
+              </div>
+            </div>
+          `;
+        } else {
+          drawer.innerHTML = `
+            <div class="ws-drawer-head">
+              <h3>Элемент схемы</h3>
+              <button class="icon-close" onclick="toggleRightDrawer()" title="Свернуть">⇥</button>
+            </div>
+            <div class="ws-drawer-body">
+              ${elemPassportHtml}
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+                <span style="font-size:12px;font-weight:700;color:var(--text);">Отклонения (0)</span>
+                <button class="btn-primary" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openNewDevFocus()">+ Зафиксировать</button>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);padding:10px;background:var(--bg-subtle);border-radius:10px;border:1px dashed var(--border);">По этому элементу отклонений пока нет</div>
+            </div>
+          `;
+        }
         const nodeChk = document.getElementById('drawerSelectAllNodeChk');
         if (nodeChk) {
           const cnt = nodeDevs.filter(d => selSet.has(d.id)).length;
