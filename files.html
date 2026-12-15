@@ -13,6 +13,9 @@
       --muted: #64748b;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
       --badge-bg: #eff6ff;
       --badge-text: #1d4ed8;
       --radius: 14px;
@@ -101,7 +104,7 @@
     }
 
     .page-head {
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
     .page-head h1 {
@@ -114,6 +117,97 @@
     .page-head p {
       color: var(--muted);
       font-size: 15px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 440px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 36px 10px 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .search-clear:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .counter {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .restore-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--badge-bg);
+      border: 1px solid #bfdbfe;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .restore-btn:hover {
+      background: #dbeafe;
     }
 
     .section-title {
@@ -222,13 +316,13 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 9px 14px;
+      padding: 9px 12px;
       border-radius: 9px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
     .btn-primary {
@@ -253,6 +347,34 @@
       background: #f1f5f9;
     }
 
+    .btn-danger {
+      background: var(--surface);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      flex: 0 0 auto;
+      padding: 9px 11px;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-bg);
+      border-color: #fca5a5;
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      display: none;
+    }
+
+    .empty-state p {
+      margin-bottom: 12px;
+      font-size: 15px;
+    }
+
     footer {
       max-width: 1040px;
       margin: 0 auto;
@@ -268,6 +390,9 @@
       }
       .grid {
         grid-template-columns: 1fr;
+      }
+      .search-wrap {
+        max-width: 100%;
       }
     }
   </style>
@@ -290,70 +415,192 @@
       <p>Актуальные материалы проекта для команды и канала. Нажмите «Скачать», чтобы сохранить файл.</p>
     </div>
 
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Поиск по названию, формату или описанию..."
+          autocomplete="off"
+        />
+        <button type="button" id="searchClear" class="search-clear" title="Очистить поиск">✕</button>
+      </div>
+      <div class="toolbar-right">
+        <span id="fileCounter" class="counter"></span>
+        <button type="button" id="restoreBtn" class="restore-btn"></button>
+      </div>
+    </div>
+
     <div class="section-title">Логотипы и аватарки</div>
 
-    <div class="grid">
-      <article class="card">
-        <div class="preview">
-          <img src="./files/masp_logo.jpg" alt="Логотип MASP (тёмная тема)" />
-        </div>
-        <div class="card-body">
-          <div class="card-title">Основной логотип MASP</div>
-          <p class="card-desc">Квадратная версия на тёмном фоне — для аватарки канала сообщества и тёмной темы.</p>
-          <div class="meta">
-            <span>JPG</span>
-            <span>401 КБ</span>
-            <span>Тёмная тема</span>
-          </div>
-          <div class="actions">
-            <a class="btn btn-primary" href="./files/masp_logo.jpg" download="masp_logo.jpg">Скачать</a>
-            <a class="btn btn-secondary" href="./files/masp_logo.jpg" target="_blank" rel="noopener">Открыть</a>
-          </div>
-        </div>
-      </article>
+    <div id="filesGrid" class="grid"></div>
 
-      <article class="card">
-        <div class="preview checkerboard">
-          <img src="./files/masp_logo_light_transparent.png" alt="Логотип MASP для светлой темы (прозрачный фон)" />
-        </div>
-        <div class="card-body">
-          <div class="card-title">Логотип MASP (светлая тема)</div>
-          <p class="card-desc">Версия для светлого интерфейса системы и презентаций с прозрачным фоном.</p>
-          <div class="meta">
-            <span>PNG</span>
-            <span>470 КБ</span>
-            <span>Прозрачный фон</span>
-          </div>
-          <div class="actions">
-            <a class="btn btn-primary" href="./files/masp_logo_light_transparent.png" download="masp_logo_light_transparent.png">Скачать</a>
-            <a class="btn btn-secondary" href="./files/masp_logo_light_transparent.png" target="_blank" rel="noopener">Открыть</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="card">
-        <div class="preview">
-          <img src="./files/masp_dev_logo.jpg" alt="Аватарка чата команды разработки MASP" />
-        </div>
-        <div class="card-body">
-          <div class="card-title">Логотип чата разработки (DEV)</div>
-          <p class="card-desc">Аватарка для рабочего чата команды разработки MASP в едином стиле с основным логотипом.</p>
-          <div class="meta">
-            <span>JPG</span>
-            <span>482 КБ</span>
-            <span>Чат команды</span>
-          </div>
-          <div class="actions">
-            <a class="btn btn-primary" href="./files/masp_dev_logo.jpg" download="masp_dev_logo.jpg">Скачать</a>
-            <a class="btn btn-secondary" href="./files/masp_dev_logo.jpg" target="_blank" rel="noopener">Открыть</a>
-          </div>
-        </div>
-      </article>
+    <div id="emptyState" class="empty-state">
+      <p id="emptyText">Ничего не найдено.</p>
+      <button type="button" id="resetBtn" class="btn btn-secondary">Показать все файлы</button>
     </div>
   </main>
 
   <footer>
     MASP Prototype · Раздел обмена файлами
   </footer>
+
+  <script>
+    const STORAGE_KEY = 'masp_deleted_files_v1';
+
+    const FILES = [
+      {
+        id: 'masp_logo.jpg',
+        title: 'Основной логотип MASP',
+        desc: 'Квадратная версия на тёмном фоне — для аватарки канала сообщества и тёмной темы.',
+        src: './files/masp_logo.jpg',
+        format: 'JPG',
+        size: '401 КБ',
+        tag: 'Тёмная тема',
+        checkerboard: false
+      },
+      {
+        id: 'masp_logo_light_transparent.png',
+        title: 'Логотип MASP (светлая тема)',
+        desc: 'Версия для светлого интерфейса системы и презентаций с прозрачным фоном.',
+        src: './files/masp_logo_light_transparent.png',
+        format: 'PNG',
+        size: '470 КБ',
+        tag: 'Прозрачный фон',
+        checkerboard: true
+      },
+      {
+        id: 'masp_dev_logo.jpg',
+        title: 'Логотип чата разработки (DEV)',
+        desc: 'Аватарка для рабочего чата команды разработки MASP в едином стиле с основным логотипом.',
+        src: './files/masp_dev_logo.jpg',
+        format: 'JPG',
+        size: '482 КБ',
+        tag: 'Чат команды',
+        checkerboard: false
+      }
+    ];
+
+    const grid = document.getElementById('filesGrid');
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    const fileCounter = document.getElementById('fileCounter');
+    const restoreBtn = document.getElementById('restoreBtn');
+    const emptyState = document.getElementById('emptyState');
+    const emptyText = document.getElementById('emptyText');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function getDeletedIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setDeletedIds(ids) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+      } catch {}
+    }
+
+    function deleteFile(id, title) {
+      if (!confirm(`Удалить файл «${title}» из списка?`)) return;
+      const deleted = getDeletedIds();
+      if (!deleted.includes(id)) {
+        deleted.push(id);
+        setDeletedIds(deleted);
+      }
+      render();
+    }
+
+    function restoreAll() {
+      setDeletedIds([]);
+      render();
+    }
+
+    function render() {
+      const query = searchInput.value.trim().toLowerCase();
+      searchClear.style.display = query ? 'block' : 'none';
+
+      const deletedIds = getDeletedIds();
+      const activeFiles = FILES.filter(f => !deletedIds.includes(f.id));
+      const filtered = activeFiles.filter(f => {
+        if (!query) return true;
+        const haystack = `${f.title} ${f.desc} ${f.id} ${f.format} ${f.tag}`.toLowerCase();
+        return haystack.includes(query);
+      });
+
+      fileCounter.textContent = `Показано: ${filtered.length} из ${activeFiles.length}`;
+
+      if (deletedIds.length > 0) {
+        restoreBtn.style.display = 'inline-block';
+        restoreBtn.textContent = `Восстановить удалённые (${deletedIds.length})`;
+      } else {
+        restoreBtn.style.display = 'none';
+      }
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.style.display = 'block';
+        if (activeFiles.length === 0) {
+          emptyText.textContent = 'Все файлы удалены из списка.';
+          resetBtn.textContent = 'Восстановить файлы';
+          resetBtn.onclick = restoreAll;
+        } else {
+          emptyText.textContent = `По запросу «${searchInput.value.trim()}» ничего не найдено.`;
+          resetBtn.textContent = 'Сбросить поиск';
+          resetBtn.onclick = () => {
+            searchInput.value = '';
+            render();
+            searchInput.focus();
+          };
+        }
+        return;
+      }
+
+      emptyState.style.display = 'none';
+
+      filtered.forEach(file => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="preview ${file.checkerboard ? 'checkerboard' : ''}">
+            <img src="${file.src}" alt="${file.title}" />
+          </div>
+          <div class="card-body">
+            <div class="card-title">${file.title}</div>
+            <p class="card-desc">${file.desc}</p>
+            <div class="meta">
+              <span>${file.format}</span>
+              <span>${file.size}</span>
+              <span>${file.tag}</span>
+            </div>
+            <div class="actions">
+              <a class="btn btn-primary" href="${file.src}" download="${file.id}">Скачать</a>
+              <a class="btn btn-secondary" href="${file.src}" target="_blank" rel="noopener">Открыть</a>
+              <button type="button" class="btn btn-danger" title="Удалить файл">Удалить</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('.btn-danger').addEventListener('click', () => deleteFile(file.id, file.title));
+        grid.appendChild(card);
+      });
+    }
+
+    searchInput.addEventListener('input', render);
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      render();
+      searchInput.focus();
+    });
+    restoreBtn.addEventListener('click', restoreAll);
+
+    render();
+  </script>
 </body>
 </html>
