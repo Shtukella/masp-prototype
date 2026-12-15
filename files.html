@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MASP — Обмен файлами</title>
+  <title>MASP — Обмен файлами и сообщениями</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -125,14 +125,14 @@
       justify-content: space-between;
       gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
 
     .search-wrap {
       position: relative;
       flex: 1;
       min-width: 240px;
-      max-width: 440px;
+      max-width: 460px;
     }
 
     .search-icon {
@@ -217,6 +217,14 @@
       letter-spacing: 0.06em;
       color: var(--muted);
       margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-spacer {
+      margin-top: 38px;
     }
 
     .grid {
@@ -364,7 +372,7 @@
       background: var(--surface);
       border: 1px dashed #cbd5e1;
       border-radius: var(--radius);
-      padding: 40px 20px;
+      padding: 32px 20px;
       text-align: center;
       color: var(--muted);
       display: none;
@@ -372,7 +380,158 @@
 
     .empty-state p {
       margin-bottom: 12px;
-      font-size: 15px;
+      font-size: 14.5px;
+    }
+
+    /* Messages section */
+    .msg-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .msg-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .msg-author-input {
+      width: 220px;
+      max-width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 14px;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+    }
+
+    .msg-author-input:focus,
+    .msg-textarea:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .msg-textarea {
+      width: 100%;
+      min-height: 82px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      resize: vertical;
+      outline: none;
+    }
+
+    .msg-form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .msg-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .msg-author {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .msg-time {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .msg-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .msg-btn:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .msg-btn.del {
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .msg-btn.del:hover {
+      background: var(--danger-bg);
+    }
+
+    .msg-text {
+      font-size: 14.5px;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-text a {
+      color: var(--accent);
+      text-decoration: underline;
     }
 
     footer {
@@ -394,6 +553,9 @@
       .search-wrap {
         max-width: 100%;
       }
+      .msg-author-input {
+        width: 100%;
+      }
     }
   </style>
 </head>
@@ -403,7 +565,7 @@
       <a class="brand" href="./index.html">
         <img src="./files/masp_logo.jpg" alt="MASP" />
         <span>MASP</span>
-        <span class="brand-tag">Файлы</span>
+        <span class="brand-tag">Обмен</span>
       </a>
       <a class="back-link" href="./index.html">← Вернуться в прототип</a>
     </div>
@@ -411,8 +573,8 @@
 
   <main>
     <div class="page-head">
-      <h1>Обмен файлами MASP</h1>
-      <p>Актуальные материалы проекта для команды и канала. Нажмите «Скачать», чтобы сохранить файл.</p>
+      <h1>Обмен файлами и сообщениями</h1>
+      <p>Материалы проекта MASP и быстрые текстовые заметки.</p>
     </div>
 
     <div class="toolbar">
@@ -422,7 +584,7 @@
           type="text"
           id="searchInput"
           class="search-input"
-          placeholder="Поиск по названию, формату или описанию..."
+          placeholder="Поиск по файлам и сообщениям..."
           autocomplete="off"
         />
         <button type="button" id="searchClear" class="search-clear" title="Очистить поиск">✕</button>
@@ -433,7 +595,9 @@
       </div>
     </div>
 
-    <div class="section-title">Логотипы и аватарки</div>
+    <div class="section-title">
+      <span>Логотипы и аватарки</span>
+    </div>
 
     <div id="filesGrid" class="grid"></div>
 
@@ -441,14 +605,50 @@
       <p id="emptyText">Ничего не найдено.</p>
       <button type="button" id="resetBtn" class="btn btn-secondary">Показать все файлы</button>
     </div>
+
+    <div class="section-title section-spacer">
+      <span>Текстовые сообщения</span>
+      <span id="msgCounter" class="counter" style="text-transform:none;letter-spacing:0;font-weight:500;"></span>
+    </div>
+
+    <div class="msg-box">
+      <form id="msgForm" class="msg-form">
+        <div class="msg-row">
+          <input
+            type="text"
+            id="msgAuthor"
+            class="msg-author-input"
+            placeholder="Ваше имя (необязательно)"
+            maxlength="40"
+          />
+        </div>
+        <textarea
+          id="msgText"
+          class="msg-textarea"
+          placeholder="Напишите сообщение, вставьте ссылку или текст для обмена..."
+          required
+        ></textarea>
+        <div class="msg-form-footer">
+          <span class="msg-hint">Ctrl + Enter для быстрой отправки</span>
+          <button type="submit" class="btn btn-primary" style="flex:0 0 auto;padding:9px 18px;">Отправить</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="msgList" class="msg-list"></div>
+    <div id="msgEmpty" class="empty-state" style="display:none;">
+      <p id="msgEmptyText">Сообщений пока нет. Напишите первое выше.</p>
+    </div>
   </main>
 
   <footer>
-    MASP Prototype · Раздел обмена файлами
+    MASP Prototype · Раздел обмена файлами и сообщениями
   </footer>
 
   <script>
-    const STORAGE_KEY = 'masp_deleted_files_v1';
+    const DELETED_FILES_KEY = 'masp_deleted_files_v1';
+    const MESSAGES_KEY = 'masp_text_messages_v1';
+    const AUTHOR_KEY = 'masp_msg_author_v1';
 
     const FILES = [
       {
@@ -492,9 +692,22 @@
     const emptyText = document.getElementById('emptyText');
     const resetBtn = document.getElementById('resetBtn');
 
+    const msgForm = document.getElementById('msgForm');
+    const msgAuthor = document.getElementById('msgAuthor');
+    const msgText = document.getElementById('msgText');
+    const msgList = document.getElementById('msgList');
+    const msgEmpty = document.getElementById('msgEmpty');
+    const msgEmptyText = document.getElementById('msgEmptyText');
+    const msgCounter = document.getElementById('msgCounter');
+
+    try {
+      const savedAuthor = localStorage.getItem(AUTHOR_KEY);
+      if (savedAuthor) msgAuthor.value = savedAuthor;
+    } catch {}
+
     function getDeletedIds() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(DELETED_FILES_KEY);
         return raw ? JSON.parse(raw) : [];
       } catch {
         return [];
@@ -503,8 +716,36 @@
 
     function setDeletedIds(ids) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+        localStorage.setItem(DELETED_FILES_KEY, JSON.stringify(ids));
       } catch {}
+    }
+
+    function getMessages() {
+      try {
+        const raw = localStorage.getItem(MESSAGES_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function setMessages(msgs) {
+      try {
+        localStorage.setItem(MESSAGES_KEY, JSON.stringify(msgs));
+      } catch {}
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function linkify(text) {
+      const safe = escapeHtml(text);
+      return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     }
 
     function deleteFile(id, title) {
@@ -522,10 +763,25 @@
       render();
     }
 
-    function render() {
-      const query = searchInput.value.trim().toLowerCase();
-      searchClear.style.display = query ? 'block' : 'none';
+    function deleteMessage(id) {
+      if (!confirm('Удалить это сообщение?')) return;
+      const msgs = getMessages().filter(m => m.id !== id);
+      setMessages(msgs);
+      renderMessages();
+    }
 
+    function copyMessage(text, btn) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          const prev = btn.textContent;
+          btn.textContent = 'Скопировано ✓';
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        });
+      }
+    }
+
+    function renderFiles() {
+      const query = searchInput.value.trim().toLowerCase();
       const deletedIds = getDeletedIds();
       const activeFiles = FILES.filter(f => !deletedIds.includes(f.id));
       const filtered = activeFiles.filter(f => {
@@ -534,7 +790,7 @@
         return haystack.includes(query);
       });
 
-      fileCounter.textContent = `Показано: ${filtered.length} из ${activeFiles.length}`;
+      fileCounter.textContent = `Файлов: ${filtered.length} из ${activeFiles.length}`;
 
       if (deletedIds.length > 0) {
         restoreBtn.style.display = 'inline-block';
@@ -552,7 +808,7 @@
           resetBtn.textContent = 'Восстановить файлы';
           resetBtn.onclick = restoreAll;
         } else {
-          emptyText.textContent = `По запросу «${searchInput.value.trim()}» ничего не найдено.`;
+          emptyText.textContent = `Среди файлов по запросу «${searchInput.value.trim()}» ничего не найдено.`;
           resetBtn.textContent = 'Сбросить поиск';
           resetBtn.onclick = () => {
             searchInput.value = '';
@@ -591,6 +847,89 @@
         grid.appendChild(card);
       });
     }
+
+    function renderMessages() {
+      const query = searchInput.value.trim().toLowerCase();
+      const allMsgs = getMessages();
+      const filtered = allMsgs.filter(m => {
+        if (!query) return true;
+        return `${m.author} ${m.text}`.toLowerCase().includes(query);
+      });
+
+      msgCounter.textContent = allMsgs.length ? `Сообщений: ${filtered.length} из ${allMsgs.length}` : '';
+      msgList.innerHTML = '';
+
+      if (filtered.length === 0) {
+        msgEmpty.style.display = 'block';
+        msgEmptyText.textContent = allMsgs.length === 0
+          ? 'Сообщений пока нет. Напишите первое выше.'
+          : `Среди сообщений по запросу «${searchInput.value.trim()}» ничего не найдено.`;
+        return;
+      }
+
+      msgEmpty.style.display = 'none';
+
+      filtered.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'msg-item';
+        item.innerHTML = `
+          <div class="msg-header">
+            <div class="msg-meta">
+              <span class="msg-author">${escapeHtml(m.author)}</span>
+              <span class="msg-time">${escapeHtml(m.time)}</span>
+            </div>
+            <div class="msg-actions">
+              <button type="button" class="msg-btn copy">Копировать</button>
+              <button type="button" class="msg-btn del">Удалить</button>
+            </div>
+          </div>
+          <div class="msg-text">${linkify(m.text)}</div>
+        `;
+        const copyBtn = item.querySelector('.copy');
+        copyBtn.addEventListener('click', () => copyMessage(m.text, copyBtn));
+        item.querySelector('.del').addEventListener('click', () => deleteMessage(m.id));
+        msgList.appendChild(item);
+      });
+    }
+
+    function render() {
+      searchClear.style.display = searchInput.value.trim() ? 'block' : 'none';
+      renderFiles();
+      renderMessages();
+    }
+
+    msgForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const text = msgText.value.trim();
+      if (!text) return;
+      const author = msgAuthor.value.trim() || 'Участник';
+      try { localStorage.setItem(AUTHOR_KEY, msgAuthor.value.trim()); } catch {}
+
+      const now = new Date();
+      const time = now.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      const msgs = getMessages();
+      msgs.unshift({
+        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
+        author,
+        text,
+        time
+      });
+      setMessages(msgs);
+      msgText.value = '';
+      renderMessages();
+    });
+
+    msgText.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        msgForm.requestSubmit();
+      }
+    });
 
     searchInput.addEventListener('input', render);
     searchClear.addEventListener('click', () => {
