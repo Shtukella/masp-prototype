@@ -16,6 +16,7 @@
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --danger-border: #fecaca;
+      --ok: #16a34a;
       --badge-bg: #eff6ff;
       --badge-text: #1d4ed8;
       --radius: 14px;
@@ -221,6 +222,34 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-title-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-badge {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .sync-badge.online {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .sync-badge.error {
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .section-spacer {
@@ -333,13 +362,18 @@
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     }
 
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .btn-primary {
       background: var(--accent);
       color: #ffffff;
       border: 1px solid var(--accent);
     }
 
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
     }
@@ -574,7 +608,7 @@
   <main>
     <div class="page-head">
       <h1>Обмен файлами и сообщениями</h1>
-      <p>Материалы проекта MASP и быстрые текстовые заметки.</p>
+      <p>Материалы проекта MASP и общая лента текстовых сообщений (синхронизируется между всеми устройствами).</p>
     </div>
 
     <div class="toolbar">
@@ -607,7 +641,10 @@
     </div>
 
     <div class="section-title section-spacer">
-      <span>Текстовые сообщения</span>
+      <div class="section-title-left">
+        <span>Текстовые сообщения</span>
+        <span id="syncBadge" class="sync-badge">Подключение…</span>
+      </div>
       <span id="msgCounter" class="counter" style="text-transform:none;letter-spacing:0;font-weight:500;"></span>
     </div>
 
@@ -630,7 +667,7 @@
         ></textarea>
         <div class="msg-form-footer">
           <span class="msg-hint">Ctrl + Enter для быстрой отправки</span>
-          <button type="submit" class="btn btn-primary" style="flex:0 0 auto;padding:9px 18px;">Отправить</button>
+          <button type="submit" id="sendBtn" class="btn btn-primary" style="flex:0 0 auto;padding:9px 18px;">Отправить</button>
         </div>
       </form>
     </div>
@@ -645,9 +682,35 @@
     MASP Prototype · Раздел обмена файлами и сообщениями
   </footer>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCMgYxlKCTWdZVmFlGTskGtWWWa_bdwAaw",
+      authDomain: "masp-bab4c.firebaseapp.com",
+      projectId: "masp-bab4c",
+      storageBucket: "masp-bab4c.firebasestorage.app",
+      messagingSenderId: "639958461794",
+      appId: "1:639958461794:web:24e9dc01931b2af7e0103b",
+      measurementId: "G-952NH3TRVW"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const messagesCol = collection(db, 'messages');
+
     const DELETED_FILES_KEY = 'masp_deleted_files_v1';
-    const MESSAGES_KEY = 'masp_text_messages_v1';
     const AUTHOR_KEY = 'masp_msg_author_v1';
 
     const FILES = [
@@ -695,10 +758,14 @@
     const msgForm = document.getElementById('msgForm');
     const msgAuthor = document.getElementById('msgAuthor');
     const msgText = document.getElementById('msgText');
+    const sendBtn = document.getElementById('sendBtn');
     const msgList = document.getElementById('msgList');
     const msgEmpty = document.getElementById('msgEmpty');
     const msgEmptyText = document.getElementById('msgEmptyText');
     const msgCounter = document.getElementById('msgCounter');
+    const syncBadge = document.getElementById('syncBadge');
+
+    let liveMessages = [];
 
     try {
       const savedAuthor = localStorage.getItem(AUTHOR_KEY);
@@ -720,23 +787,8 @@
       } catch {}
     }
 
-    function getMessages() {
-      try {
-        const raw = localStorage.getItem(MESSAGES_KEY);
-        return raw ? JSON.parse(raw) : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function setMessages(msgs) {
-      try {
-        localStorage.setItem(MESSAGES_KEY, JSON.stringify(msgs));
-      } catch {}
-    }
-
     function escapeHtml(str) {
-      return str
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -748,6 +800,18 @@
       return safe.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
     }
 
+    function formatTime(docData) {
+      if (docData.createdAt && typeof docData.createdAt.toDate === 'function') {
+        return docData.createdAt.toDate().toLocaleString('ru-RU', {
+          day: '2-digit',
+          month: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+      return docData.timeLabel || 'только что';
+    }
+
     function deleteFile(id, title) {
       if (!confirm(`Удалить файл «${title}» из списка?`)) return;
       const deleted = getDeletedIds();
@@ -755,19 +819,21 @@
         deleted.push(id);
         setDeletedIds(deleted);
       }
-      render();
+      renderFiles();
     }
 
     function restoreAll() {
       setDeletedIds([]);
-      render();
+      renderFiles();
     }
 
-    function deleteMessage(id) {
-      if (!confirm('Удалить это сообщение?')) return;
-      const msgs = getMessages().filter(m => m.id !== id);
-      setMessages(msgs);
-      renderMessages();
+    async function deleteMessage(id) {
+      if (!confirm('Удалить это сообщение для всех?')) return;
+      try {
+        await deleteDoc(doc(db, 'messages', id));
+      } catch (err) {
+        alert('Не удалось удалить сообщение: ' + err.message);
+      }
     }
 
     function copyMessage(text, btn) {
@@ -781,13 +847,13 @@
     }
 
     function renderFiles() {
-      const query = searchInput.value.trim().toLowerCase();
+      const queryStr = searchInput.value.trim().toLowerCase();
       const deletedIds = getDeletedIds();
       const activeFiles = FILES.filter(f => !deletedIds.includes(f.id));
       const filtered = activeFiles.filter(f => {
-        if (!query) return true;
+        if (!queryStr) return true;
         const haystack = `${f.title} ${f.desc} ${f.id} ${f.format} ${f.tag}`.toLowerCase();
-        return haystack.includes(query);
+        return haystack.includes(queryStr);
       });
 
       fileCounter.textContent = `Файлов: ${filtered.length} из ${activeFiles.length}`;
@@ -849,19 +915,18 @@
     }
 
     function renderMessages() {
-      const query = searchInput.value.trim().toLowerCase();
-      const allMsgs = getMessages();
-      const filtered = allMsgs.filter(m => {
-        if (!query) return true;
-        return `${m.author} ${m.text}`.toLowerCase().includes(query);
+      const queryStr = searchInput.value.trim().toLowerCase();
+      const filtered = liveMessages.filter(m => {
+        if (!queryStr) return true;
+        return `${m.author} ${m.text}`.toLowerCase().includes(queryStr);
       });
 
-      msgCounter.textContent = allMsgs.length ? `Сообщений: ${filtered.length} из ${allMsgs.length}` : '';
+      msgCounter.textContent = liveMessages.length ? `Сообщений: ${filtered.length} из ${liveMessages.length}` : '';
       msgList.innerHTML = '';
 
       if (filtered.length === 0) {
         msgEmpty.style.display = 'block';
-        msgEmptyText.textContent = allMsgs.length === 0
+        msgEmptyText.textContent = liveMessages.length === 0
           ? 'Сообщений пока нет. Напишите первое выше.'
           : `Среди сообщений по запросу «${searchInput.value.trim()}» ничего не найдено.`;
         return;
@@ -898,31 +963,57 @@
       renderMessages();
     }
 
-    msgForm.addEventListener('submit', e => {
+    const q = query(messagesCol, orderBy('createdAt', 'desc'));
+    onSnapshot(q, snapshot => {
+      syncBadge.textContent = '● Онлайн';
+      syncBadge.className = 'sync-badge online';
+      liveMessages = snapshot.docs.map(d => {
+        const data = d.data();
+        return {
+          id: d.id,
+          author: data.author || 'Участник',
+          text: data.text || '',
+          time: formatTime(data)
+        };
+      });
+      renderMessages();
+    }, err => {
+      syncBadge.textContent = 'Ошибка подключения';
+      syncBadge.className = 'sync-badge error';
+      msgEmpty.style.display = 'block';
+      msgEmptyText.textContent = 'Не удалось подключиться к базе сообщений: ' + err.message;
+    });
+
+    msgForm.addEventListener('submit', async e => {
       e.preventDefault();
       const text = msgText.value.trim();
       if (!text) return;
       const author = msgAuthor.value.trim() || 'Участник';
       try { localStorage.setItem(AUTHOR_KEY, msgAuthor.value.trim()); } catch {}
 
-      const now = new Date();
-      const time = now.toLocaleString('ru-RU', {
+      const timeLabel = new Date().toLocaleString('ru-RU', {
         day: '2-digit',
         month: '2-digit',
         hour: '2-digit',
         minute: '2-digit'
       });
 
-      const msgs = getMessages();
-      msgs.unshift({
-        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7),
-        author,
-        text,
-        time
-      });
-      setMessages(msgs);
-      msgText.value = '';
-      renderMessages();
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Отправка…';
+      try {
+        await addDoc(messagesCol, {
+          author,
+          text,
+          timeLabel,
+          createdAt: serverTimestamp()
+        });
+        msgText.value = '';
+      } catch (err) {
+        alert('Не удалось отправить сообщение: ' + err.message);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Отправить';
+      }
     });
 
     msgText.addEventListener('keydown', e => {
